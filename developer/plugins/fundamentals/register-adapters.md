@@ -4,16 +4,16 @@
 
 ## 游戏适配
 
-游戏适配插件为宿主提供游戏安装发现、游戏与设备配置以及设备控制能力。宿主据此登记游戏安装，并管理游戏客户端或模拟器中的设备。
+游戏适配插件为宿主提供游戏发现、游戏与设备配置以及设备控制能力。宿主据此将本机的游戏客户端或模拟器登记为游戏实例，并管理其下的设备实例。
 
-接入步骤见[游戏适配插件 · 声明游戏类型](../game-adapters.md#声明游戏类型)。
+接入步骤见[游戏适配插件 · 声明游戏类型](/developer/plugins/game-adapters.html#声明游戏类型)。
 
 ```python
 decl = GameTypeDecl(
     game_class=<游戏配置类>,
     device_class=<设备配置类>,
     control_class=<设备控制器类>,
-    search=<异步安装发现函数>,
+    search=<异步游戏发现函数>,
     resolve_installation=<旧安装路径解析函数或 None>,
 )
 ```

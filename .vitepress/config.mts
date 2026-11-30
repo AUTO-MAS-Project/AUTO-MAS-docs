@@ -29,7 +29,7 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
                 page("术语解释", "Terminology", "/developer/core/terminology"),
                 page("配置框架", "Configuration Framework", "/developer/core/config"),
                 page("前端开发", "Frontend Development", "/developer/core/api"),
-                page("调度逻辑", "Task Scheduling", "/developer/core/scheduling"),
+                page("任务调度", "Task Scheduling", "/developer/core/scheduling"),
                 page("通知系统", "Notification System", "/developer/core/notification"),
             ],
         },
@@ -48,7 +48,16 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
                         page("打包与发布", "Packaging and Publishing", "/developer/plugins/fundamentals/publish"),
                     ],
                 },
-                page("游戏适配插件", "Game Adapter Plugins", "/developer/plugins/game-adapters"),
+                {
+                    ...page("游戏适配插件", "Game Adapter Plugins", "/developer/plugins/game-adapters"),
+                    ...(locale === "zh" && {
+                        collapsed: true,
+                        items: [
+                            page("游戏管理框架", "Game Management Framework", "/developer/plugins/game-adapters/framework"),
+                            page("实现游戏适配", "Implement Game Adapters", "/developer/plugins/game-adapters/implementation"),
+                        ],
+                    }),
+                },
                 {
                     ...page("脚本专项适配", "Script Adapters", "/developer/plugins/script-adapters/"),
                     collapsed: true,
@@ -92,6 +101,10 @@ export default defineConfig({
     ],
     description: "AUTO-MAS",
     srcExclude: ["README.md", "public/**"],
+    rewrites: {
+        // 中文首页迁入目录后，沿用旧地址以匹配尚未迁移的英文首页。
+        "developer/plugins/game-adapters/index.md": "developer/plugins/game-adapters.md",
+    },
     vite: {
         ssr: {
             noExternal: ["@theojs/lumen", "dayjs"],

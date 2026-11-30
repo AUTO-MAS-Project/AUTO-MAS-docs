@@ -33,7 +33,7 @@ class Plugin(ScriptAdapterPlugin):
 - `decl`：交给宿主的类型和能力声明。
   - `script_type`：继承 `ScriptEntry`，保留 `info` 与 `users`。用 `collection(<账号配置类>)` 声明 `users`。
   - `user_type`：继承 `UserEntry`，保留 `info`，与 `users` 集合声明的类型一致。
-  - `expander_class`：继承 `UserExpander`，向调度提供账号任务。执行器的职责见[调度逻辑](../../core/scheduling.md)。
+  - `expander_class`：继承 `UserExpander`，向调度提供账号任务。执行器的职责见[任务调度](../../core/scheduling.md)。
   - `plan_type`：可选。声明计划表时，账号配置的 `info` 需要保留 `plan_id`。
   - `supported_modes`：非空元组。省略时支持以下三种模式，专项可只声明实际实现的模式。
     - `TaskMode.AUTO_PROXY`：运行自动代理。
