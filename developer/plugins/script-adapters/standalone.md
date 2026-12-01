@@ -59,7 +59,7 @@ class Plugin(ScriptAdapterPlugin):
 
 ## 原生配置与集合信号
 
-这一节随支持配置集合信号和原生配置触发器的 AUTO-MAS 及配套适配器发布。
+这一节随支持配置集合信号、原生配置触发器和 `ConfigEntry.explicit_group_patch()` 的 AUTO-MAS 及配套适配器发布。
 
 托管和账号配置的 `action.edit_native`、`action.view_native` 对应 `SCRIPT_CONFIG`、`SCRIPT_VIEW`。按字段声明 `UiVisibility` 以控制入口。声明式页面由宿主渲染入口，原生 Vue 整页可复用 `ConfigSourceBlock` 或调用 `panel.startNativeSession()`。调度任务维护会话、锁以及保存或只读关闭流程。
 
