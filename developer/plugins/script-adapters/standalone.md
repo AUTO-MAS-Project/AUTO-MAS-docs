@@ -59,11 +59,13 @@ class Plugin(ScriptAdapterPlugin):
 
 ## 原生配置与集合信号
 
-托管和账号配置的 `action.edit_native`、`action.view_native` 对应 `SCRIPT_CONFIG`、`SCRIPT_VIEW`。按字段声明 `UiVisibility`，需要显式编排时将 `action` 放进 `DeclarativeBlock`。前端统一从 UI 提示读取状态并触发，由调度任务维护会话、锁以及保存或只读关闭流程。
+这一节随支持配置集合信号和原生配置触发器的 AUTO-MAS 及配套适配器发布。
+
+托管和账号配置的 `action.edit_native`、`action.view_native` 对应 `SCRIPT_CONFIG`、`SCRIPT_VIEW`。按字段声明 `UiVisibility` 以控制入口。声明式页面由宿主渲染入口，原生 Vue 整页可复用 `ConfigSourceBlock` 或调用 `panel.startNativeSession()`。调度任务维护会话、锁以及保存或只读关闭流程。
 
 `UserEntry.Info.mode` 使用 `UserConfigMode`。`SCRIPT`、`USER`、`DIRECT` 对应原有序列化值 `脚本`、`用户`、`直控`。
 
-如需复制、回收项目或补齐账号配置，订阅[配置集合信号](../../core/config.md)。运行时 `add` 的 `source_uid` 表示整套托管复制。仅复用 MaaFW 项目的导入入口只处理项目。项目就绪后显式补齐账号队列，账号读接口只读取已保存的配置。多字段联动或异步准备可覆写配置的 `update()`，复核当前状态后复用基类提交。
+如需复制、回收项目或补齐账号配置，订阅[配置集合信号](../../core/config.md)。运行时 `add` 的 `source_uid` 表示整套托管复制。仅复用 MaaFW 项目的导入入口只处理项目。项目就绪后显式补齐账号队列，账号读接口只读取已保存的配置。多字段联动或异步准备可覆写配置的 `update()`，通过 `explicit_group_patch()` 读取明确提交的字段，复核当前状态后复用基类提交。
 
 后续待办包括将原生导入迁到 `action`，将删除前检查迁至集合守卫，以及将可选更新移出调度的必要收尾。
 
