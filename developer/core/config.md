@@ -840,6 +840,7 @@ class <配置对象类型>(ConfigEntry):
     - `replace_type`：替换单个成员的类型。
   - `collection`：发生变更的配置集合实例，与回调收到的 `sender` 相同。
   - `uid`：`init_add`、`add`、`remove` 和 `replace_type` 涉及的成员 UUID。替换成员类型时保留原 UUID。
+  - `add_arguments`：新增事件携带原始参数副本和可选复制来源 UUID，元数据不写入配置文件。
   - `entry`：与 `uid` 对应的成员实例。`init_add`、`add` 和 `replace_type` 提供新实例。`remove` 提供已软删除的实例。
   - `old_order`：`set_order` 操作前的旧成员顺序。
   - `order`：`set_order` 操作后的新成员顺序。
