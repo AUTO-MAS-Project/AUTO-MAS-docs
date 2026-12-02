@@ -61,7 +61,7 @@
 2. 开启电脑的通电自启功能
    - 此处用联想的联想盒子示范，不同电脑需自行寻找设置位置
 
-   ![设置通电自启功能](../img/Timed-Startup/通电自启-联想栗子.png)
+   ![设置通电自启功能](/docs/img/Timed-Startup/通电自启-联想栗子.png)
 
 3. 在控制软件(这里用的米家)中安排插座定时**断电、再通电**，两个时间中间隔一分多钟
 
@@ -77,8 +77,8 @@
    - 🌰:
 
      <div style="display: flex; gap: 8px; align-items: flex-start;">
-       <img src="../img/Timed-Startup/通电自启-米家.png" alt="米家插座的通电定时设置" style="flex: 1 1 0; min-width: 0; height: auto;">
-       <img src="../img/Timed-Startup/通电自启-米家-云定时设置栗子.png" alt="米家云定时设置示例" style="flex: 1 1 0; min-width: 0; height: auto;">
+       <img src="/docs/img/Timed-Startup/通电自启-米家.png" alt="米家插座的通电定时设置" style="flex: 1 1 0; min-width: 0; height: auto;">
+       <img src="/docs/img/Timed-Startup/通电自启-米家-云定时设置栗子.png" alt="米家云定时设置示例" style="flex: 1 1 0; min-width: 0; height: auto;">
      </div>
 
 4. 测试：先在系统里正常关机，等电脑彻底关掉后（一般等个一分钟），用米家远程把插座关掉，过一分钟再打开——电脑能自己亮起来就说明设置成功了

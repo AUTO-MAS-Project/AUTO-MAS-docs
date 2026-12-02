@@ -1,6 +1,6 @@
 # 插件基础
 
-本章节讲述了插件的工作机制与开发方法，讲解了插件开发需要的所有信息。
+本章节介绍插件的工作机制、开发方法和发布流程。宿主与插件如何声明兼容版本，见[开发与调试](/developer/getting-start/develop.md)。
 
 ## 术语解释
 
@@ -61,7 +61,7 @@ PLUGIN = <插件类>
 
 ### 生命周期钩子
 
-`BasePlugin` 的生命周期钩子是异步空方法。插件类可以按需覆盖，宿主调用插件实例上的实现。各阶段的完整调用顺序见[插件生命周期](./runtime.md)。
+`BasePlugin` 的生命周期钩子是异步空方法。插件类可以按需覆盖，宿主调用插件实例上的实现。各阶段的完整调用顺序见[插件生命周期](/developer/plugins/fundamentals/runtime.md)。
 
 ```python
 class <插件类>(BasePlugin):

@@ -26,15 +26,15 @@ MaaFramework 生态里的项目都长一个样：一份 `interface.json` 声明�
    打开软件后若呈现的是以下几款UI那该脚本大概率是MaaFramework的
    [MFAAvalonia：](https://github.com/MaaXYZ/MFAAvalonia)
 
-   ![阿瓦隆](../img/script-guide/maafw/maafw_UI/MFAAvalonia.png)
+   ![阿瓦隆](/docs/img/script-guide/maafw/maafw_UI/MFAAvalonia.png)
 
    [MFW-PyQt6：](https://github.com/overflow65537/MFW-PyQt6)
 
-   ![CFA](../img/script-guide/maafw/maafw_UI/CFA.png)
+   ![CFA](/docs/img/script-guide/maafw/maafw_UI/CFA.png)
 
    [MXU：](https://github.com/MistEO/MXU)
 
-   ![Maa_end](../img/script-guide/maafw/maafw_UI/MXU.png)
+   ![Maa_end](/docs/img/script-guide/maafw/maafw_UI/MXU.png)
 
 若你的脚本打开是以上三种之一的样式那大概率就属于maafw了
 
@@ -48,7 +48,7 @@ AUTO-MAS 的 MFW 脚本直接读 `interface.json`，使用项目资源与可用�
 <summary style="color:#3b82f6">MaaFramework 生态项目列表</summary>
 
    此图更新于2026年10月20日21:39:36
-![MaaFramework 生态项目列表](../img/script-guide/maafw/社区项目长图.png)
+![MaaFramework 生态项目列表](/docs/img/script-guide/maafw/社区项目长图.png)
 
 </details>
 
@@ -64,7 +64,7 @@ AUTO-MAS 的 MFW 脚本直接读 `interface.json`，使用项目资源与可用�
 3. 看好用来选进 AUTO-MAS 的那一级目录，应当直接包含 `interface.json`，而不是再套一层文件夹，一般就在项目安装目录里，未被其他文件夹包裹
 以 M9A 为例，在项目目录里看到 `interface.json` 就找对了：
 
-![M9A 项目目录中的 interface.json](../img/script-guide/maafw/M9A目录中的interface示例.png)
+![M9A 项目目录中的 interface.json](/docs/img/script-guide/maafw/M9A目录中的interface示例.png)
 
 ::: warning 注意
 通常不需要先打开项目自己的界面；已经打开过也没有问题。
@@ -76,35 +76,35 @@ AUTO-MAS 的 MFW 脚本直接读 `interface.json`，使用项目资源与可用�
 
 1. 进入 **托管管理**，单击 **新建托管**，选择 **MFW脚本**。这里选通用 MFW 是为了演示自动识别；直接选择 **M9A脚本**也对。
 
-   ![在新建托管窗口选择 MFW 脚本](../img/script-guide/maafw/在新建脚本窗口选择%20MFW%20脚本.png)
+   ![在新建托管窗口选择 MFW 脚本](/docs/img/script-guide/maafw/在新建脚本窗口选择%20MFW%20脚本.png)
 
 2. 选择项目来源：第一次使用这个项目就选 **新建一个别的项目**；之前导入过，则可以在下面复用。复用时沿用已管理的项目文件，更节约空间，账号和运行设置仍属于新建的托管。
 
-   ![选择新项目或复用已导入的项目](../img/script-guide/maafw/选择新项目或复用已导入项目.png)
+   ![选择新项目或复用已导入的项目](/docs/img/script-guide/maafw/选择新项目或复用已导入项目.png)
 
 3. 新建项目时，在 **项目目录** 处单击 **选择本地目录**，选中刚才那个包含 `interface.json` 的目录。
 
-   ![选择包含 interface.json 的项目目录](../img/script-guide/maafw/选择包含%20interface%20的项目目录.png)
+   ![选择包含 interface.json 的项目目录](/docs/img/script-guide/maafw/选择包含%20interface%20的项目目录.png)
 
    目录选到含有 `interface.json` 的这一级：
 
-   ![M9A 项目目录示例](../img/script-guide/maafw/M9A项目目录示例.png)
+   ![M9A 项目目录示例](/docs/img/script-guide/maafw/M9A项目目录示例.png)
 
 4. 等待导入完成，再检查项目概览和 **运行环境** 面板。首次准备可能需要几分钟：先扫描项目文件，再复制运行需要的内容。
 
    **扫描项目目录：**
 
-   ![正在扫描项目目录](../img/script-guide/maafw/正在扫描项目目录.png)
+   ![正在扫描项目目录](/docs/img/script-guide/maafw/正在扫描项目目录.png)
 
    **复制项目文件：**
 
-   ![项目文件复制完成](../img/script-guide/maafw/项目文件复制完成.png)
+   ![项目文件复制完成](/docs/img/script-guide/maafw/项目文件复制完成.png)
 
 因为导入的是 M9A，托管会自动识别成 M9A 类型；其他未被风味专项认领的项目会继续显示为通用 MFW。页面随后显示的是 MAS 内部的项目目录，运行也从这里读取项目文件。
 
 **MAS 的副本与来源分别保存。未启用「跟随来源目录」时，确认导入成功、试跑正常后，可按需保留或移除来源目录；启用跟随或使用源码项目时必须保留来源。不要让两个程序同时控制同一个游戏或模拟器实例。** 副本缺失后需要从来源重建时，也仍需来源目录。
 
-![M9A 导入后自动识别类型与运行环境](../img/script-guide/maafw/M9A导入后识别类型与运行环境.png)
+![M9A 导入后自动识别类型与运行环境](/docs/img/script-guide/maafw/M9A导入后识别类型与运行环境.png)
 
 ### 控制方式、更新与运行配置
 
@@ -112,19 +112,19 @@ AUTO-MAS 的 MFW 脚本直接读 `interface.json`，使用项目资源与可用�
 
 **ADB 与模拟器：**
 
-![ADB 控制与模拟器配置示例](../img/script-guide/maafw/ADB控制与模拟器配置示例.png)
+![ADB 控制与模拟器配置示例](/docs/img/script-guide/maafw/ADB控制与模拟器配置示例.png)
 
 **Win32 与 PC 游戏：**
 
-![Win32 控制与 PC 游戏启动配置示例](../img/script-guide/maafw/Win32控制与PC游戏启动配置示例.png)
+![Win32 控制与 PC 游戏启动配置示例](/docs/img/script-guide/maafw/Win32控制与PC游戏启动配置示例.png)
 
 PS：**尝试修改 Unity 类游戏分辨率**会在 MAS 启动游戏前临时修改游戏的注册表设置，结束后还原。提供了两种常用分辨率；分辨率较低时，对电脑性能的要求也较低。
 
-![Unity 游戏分辨率选项](../img/script-guide/maafw/Unity游戏分辨率选项.png)
+![Unity 游戏分辨率选项](/docs/img/script-guide/maafw/Unity游戏分辨率选项.png)
 
 项目更新这一步可选择是否自动更新、更新源和更新通道。众所周知的原因，GitHub 更新速度可能较慢；若设为运行前自动更新，就要给下载留足时间。大项目如 MaaFGO，解压和盘点也会花些时间，请耐心等待，有问题及时反馈。
 
-![项目更新设置与检查更新入口](../img/script-guide/maafw/项目更新设置与检查更新入口.png)
+![项目更新设置与检查更新入口](/docs/img/script-guide/maafw/项目更新设置与检查更新入口.png)
 
 最后看一下运行配置。这里的**单次运行时间限制是硬超时**：MFW 项目直接运行在 MAS 上，运行异常时 MAS 能感知到；硬超时用于防止任务一直循环。
 
@@ -132,11 +132,11 @@ PS：**尝试修改 Unity 类游戏分辨率**会在 MAS 启动游戏前临时�
 
 **导入已有配置：**
 
-![导入项目已有配置为账号](../img/script-guide/maafw/导入已有配置为用户.png)
+![导入项目已有配置为账号](/docs/img/script-guide/maafw/导入已有配置为用户.png)
 
 **从空账号开始：**
 
-![不导入已有配置并创建账号](../img/script-guide/maafw/不导入已有配置并创建用户.png)
+![不导入已有配置并创建账号](/docs/img/script-guide/maafw/不导入已有配置并创建用户.png)
 
 ### 配置第一个账号
 
@@ -146,23 +146,23 @@ PS：**尝试修改 Unity 类游戏分辨率**会在 MAS 启动游戏前临时�
 
 以 M9A 为例，风味专项会比通用 MFW 多一些适配：在官服资源下填写 **账号**，运行时会自动加入“切换账号”任务；其他资源不一定支持。**密码仅供本地记录，不会传给脚本。**
 
-![M9A 账号信息、账号与任务队列](../img/script-guide/maafw/M9A用户信息账号与任务队列.png)
+![M9A 账号信息、账号与任务队列](/docs/img/script-guide/maafw/M9A用户信息账号与任务队列.png)
 
 任务可以逐个添加，也可以应用项目资源里的预设模板快速填入。接下来逐项调整任务选项即可，修改会实时保存。
 
-![任务队列与任务选项](../img/script-guide/maafw/任务队列与任务选项.png)
+![任务队列与任务选项](/docs/img/script-guide/maafw/任务队列与任务选项.png)
 
 有些项目还会在任务说明中附图：
 
-![任务中的项目说明图片](../img/script-guide/maafw/任务中的项目说明图片.png)
+![任务中的项目说明图片](/docs/img/script-guide/maafw/任务中的项目说明图片.png)
 
 任务说明里的图片**支持点击放大**
 
 ::: tip 彩蛋
 我们还藏了一些彩蛋，比如识宝导入后的托管名称和 tag～
 
-![识宝项目引导中的名称](../img/script-guide/maafw/识宝项目引导中的名称.png)
-![识宝托管列表中的名称和 tag](../img/script-guide/maafw/识宝脚本列表中的名称和tag.png)
+![识宝项目引导中的名称](/docs/img/script-guide/maafw/识宝项目引导中的名称.png)
+![识宝托管列表中的名称和 tag](/docs/img/script-guide/maafw/识宝脚本列表中的名称和tag.png)
 
 至于头像和卫星，下次一定.jpg
 :::
@@ -275,22 +275,22 @@ A:跑完的一轮，打开 **历史记录** 中对应记录的详情，在 **附
 
 1. 在 **托管管理**（旧版本叫 **脚本管理**）里打开这个托管任意一个账号的编辑页，单击右上角 **打开配置文件夹**。
 
-   ![编辑账号页的打开配置文件夹按钮](../img/script-guide/maafw/编辑账号页的打开配置文件夹按钮.png)
+   ![编辑账号页的打开配置文件夹按钮](/docs/img/script-guide/maafw/编辑账号页的打开配置文件夹按钮.png)
 
 2. 打开的是 `data\<托管 ID>\<账号 ID>`，这个文件夹可能是空的，不影响。记下地址栏里 `data` 后面那一段托管 ID，例如 `b7c3bb03-52a5-47c1-a8fc-502c0ffa64cd`。
 
-   ![配置文件夹地址中的托管 ID](../img/script-guide/maafw/配置文件夹地址中的脚本ID.png)
+   ![配置文件夹地址中的托管 ID](/docs/img/script-guide/maafw/配置文件夹地址中的脚本ID.png)
 
 3. 回到 `data`，进入 `mfw`，找名字是托管 ID **去掉横线后前 12 位**的文件夹：上例是 `b7c3bb03` 接 `52a5`，即 `b7c3bb0352a5`。直接拿带横线的完整 ID 是找不到的。
 
-   ![mfw 目录下按托管 ID 前 12 位命名的副本](../img/script-guide/maafw/mfw目录下按脚本ID前12位命名的副本.png)
+   ![mfw 目录下按托管 ID 前 12 位命名的副本](/docs/img/script-guide/maafw/mfw目录下按脚本ID前12位命名的副本.png)
 
 4. 里面和项目原本的目录一样，日志在 `debug` 里：
    - `debug\maafw.log`：正在写的 MaaFramework 日志。
    - `debug\maafw.bak.<时间>.log`：`maafw.log` 写大以后，MaaFramework 会把它改成这个名字，再开一个新的 `maafw.log`。一轮跑得久时，开头那一段在这里。
    - 项目的 Agent 自己写的日志也在 `debug` 下，例如 M9A 的 `debug\agent\maafw.log`。
 
-   ![脚本副本目录与 debug 文件夹](../img/script-guide/maafw/脚本副本目录与debug文件夹.png)
+   ![脚本副本目录与 debug 文件夹](/docs/img/script-guide/maafw/脚本副本目录与debug文件夹.png)
 
 ::: warning 发给别人之前
 任务选项里填过密码的话，`debug\maafw.log` 里可能有原文。历史记录中归档的 MaaFramework 日志会按本轮已知凭据脱敏，能等这一轮跑完的话，优先从历史附件下载；分享前仍需检查其他隐私信息。

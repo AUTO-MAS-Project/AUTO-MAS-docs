@@ -6,7 +6,7 @@
 
 SDK 的公开导出位于目标宿主版本的 `plugins/auto_mas_core/src/auto_mas_core/`。常用入口如下。
 
-- **宿主配置**：从 `auto_mas_core` 导入 `Config` 访问宿主配置，例如用 `Config.PlanConfig` 访问计划配置集合。配置框架的操作入口 `config_manager` 也从 `auto_mas_core` 导入。见[配置框架](../../core/config.md)。
+- **宿主配置**：从 `auto_mas_core` 导入 `Config` 访问宿主配置，例如用 `Config.PlanConfig` 访问计划配置集合。配置框架的操作入口 `config_manager` 也从 `auto_mas_core` 导入。见[配置框架](/developer/core/config.md)。
 - **通知**：从 `auto_mas_core.notify` 导入 `Notify`，通过宿主发送通知。
 - **下载**：从 `auto_mas_core.services` 导入 `Downloads` 取得下载服务。下载请求类型 `DownloadRequest` 从 `auto_mas_core` 导入。
 - **日志**：从 `auto_mas_core.utils` 导入 `get_logger`，为插件取得日志记录器。
@@ -33,7 +33,7 @@ SDK 的公开导出位于目标宿主版本的 `plugins/auto_mas_core/src/auto_m
 
 ### 调用其他插件的服务
 
-插件在类上按服务名声明依赖，并在 `on_enable()` 或之后通过 `self.services` 取得服务方法。宿主负责按服务名找到已登记的方法，提供方插件负责执行具体操作。提供方的写法见[服务声明](./service.md#服务声明)。
+插件在类上按服务名声明依赖，并在 `on_enable()` 或之后通过 `self.services` 取得服务方法。宿主负责按服务名找到已登记的方法，提供方插件负责执行具体操作。提供方的写法见[服务声明](/developer/plugins/fundamentals/service.md#服务声明)。
 
 ```python
 from auto_mas_core import BasePlugin

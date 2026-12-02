@@ -25,7 +25,7 @@ license = "<SPDX 许可证标识>"
 license-files = ["<许可证文件路径>"]
 authors = [{ name = "<作者名称>" }]
 keywords = ["auto-mas-plugin", "auto-mas-id:<插件 ID>"]
-dependencies = ["auto-mas-core<SDK 版本范围>", "<其他运行依赖，可省略>"]
+dependencies = ["auto-mas-core<Core 包版本要求>", "<其他运行依赖，可省略>"]
 
 [project.urls]
 Homepage = "<项目主页 URL>"
@@ -47,7 +47,7 @@ include = ["<导入包名>", "<导入包名>.*"]
   - `auto-mas-id:<插件 ID>`：有且仅有一个，插件 ID 须可用作文件名。
 - `<发行版本>`：本次发布的 PEP 440 版本，例如 `1.2.0`。
 - `<Python 版本范围>`：与目标宿主的 Python 版本匹配，建议采用 `>=3.12,<3.13`。
-- `<SDK 版本范围>`：根据插件实际使用的 SDK 接口及已验证的宿主版本填写。下限应为具备所需接口和行为的最低兼容版本，上限依据实际验证的兼容范围确定。
+- `<Core 包版本要求>`填写实际验证过的 SDK 版本要求。 [版本管理](/developer/getting-start/develop.md#版本管理)
 - `[project.urls]`：该段落按需填写，允许省略。
 - `<导入包名>`：与 `src/` 下包含 `__init__.py` 的顶层目录名一致。
 - `<包内资源匹配模式>`：相对于导入包的资源路径或匹配模式，例如 `i18n/*.json`。可填写多个模式，无额外资源时可省略 `[tool.setuptools.package-data]`。

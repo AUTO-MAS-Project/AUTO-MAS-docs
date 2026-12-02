@@ -38,16 +38,16 @@ AUTO-MAS 是一个脚本调度工具：像 MAA 这类原本需要手动启动、
 <Pill name="Windows 安全中心" link="ms-settings:windowsdefender"/>
 
 1. 打开 Windows 安全中心。安装了其他杀毒软件时，页面可能与下图不同，请以当前系统提供的设置为准。
-![Windows Defender配置1](img/WD-1.png)
+![Windows Defender配置1](/docs/img/WD-1.png)
 
 2. **“病毒和威胁防护”设置 > 管理设置**
-![Windows Defender配置2](img/WD-2.png)
+![Windows Defender配置2](/docs/img/WD-2.png)
 
 3. **排除项 > 添加或删除排除项**
-![Windows Defender配置3](img/WD-3.png)
+![Windows Defender配置3](/docs/img/WD-3.png)
 
 4. **添加排除项 > 选中对应目录**
-![Windows Defender配置4](img/WD-4.png)
+![Windows Defender配置4](/docs/img/WD-4.png)
 
 ## 第一次启动
 

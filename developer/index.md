@@ -7,7 +7,7 @@ outline: false
 > [!IMPORTANT] 重要提醒
 > 向 AUTO-MAS-Project 的任何仓库提交代码前，请完整阅读本页的 **AUTO-MAS 开发者社区授权协议**。
 
-首次参与开发，请先完成[环境配置](./getting-start/environment.md)并阅读[开发规范](./getting-start/development-specifications.md)。环境准备就绪后，再根据需要继续阅读**主程序开发**或**插件开发**章节。
+首次参与开发，请先完成[环境配置](/developer/getting-start/environment.md)并阅读[开发规范](/developer/getting-start/development-specifications.md)和[开发与调试](/developer/getting-start/develop.md)。环境准备就绪后，再根据需要继续阅读**主程序开发**或**插件开发**章节。
 
 ## AUTO-MAS 开发者社区授权协议
 

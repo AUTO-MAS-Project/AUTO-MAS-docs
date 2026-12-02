@@ -1,6 +1,6 @@
 # 实现游戏适配
 
-游戏适配插件继承 `GameAdapterPlugin`，通过 `decl` 提供宿主管理该游戏类型所需的配置类、发现函数和设备控制器。项目结构和插件加载方式见[开发与调试](../fundamentals/develop.md)。
+游戏适配插件继承 `GameAdapterPlugin`，通过 `decl` 提供宿主管理该游戏类型所需的配置类、发现函数和设备控制器。项目结构和插件加载方式见[开发与调试](/developer/plugins/fundamentals/develop.md)。
 
 ## 插件类声明
 
@@ -28,7 +28,7 @@ PLUGIN = <插件类>
   - `game_class =`：继承 `GameEntry` 的具体配置类，写法见[游戏配置类](#游戏配置类)。
   - `device_class =`：继承 `GameDeviceEntry` 的具体配置类，应与游戏配置的 `devices` 集合声明一致，写法见[设备配置类](#设备配置类)。
   - `control_class =`：继承 `GameControl` 并实现全部抽象方法的控制器类，写法见[设备控制器类](#设备控制器类)。模拟器使用[模拟器控制器类](#模拟器控制器类)。
-  - `search =`：无参数的异步函数，返回由 `game_class` 构建的候选配置序列。候选应填写实例名称、程序路径及本类型需要的信息，没有候选或仅支持手动添加时返回空序列。耗时的同步搜索需移出事件循环。宿主负责过滤已登记实例并在用户确认后导入，流程见[自动发现](./framework.md#自动发现)。
+  - `search =`：无参数的异步函数，返回由 `game_class` 构建的候选配置序列。候选应填写实例名称、程序路径及本类型需要的信息，没有候选或仅支持手动添加时返回空序列。耗时的同步搜索需移出事件循环。宿主负责过滤已登记实例并在用户确认后导入，流程见[自动发现](/developer/plugins/game-adapters/framework.md#自动发现)。
   - `resolve_installation =`：可选的同步函数，默认值为 `None`。宿主升级旧配置时传入旧路径字符串，函数返回可用于当前游戏配置的程序路径字符串，无法识别时返回 `None`。
 
 ## 游戏配置类
@@ -53,7 +53,7 @@ class <游戏配置类>(<游戏配置基类>):
 
 - `<游戏配置基类>`：客户端使用 `GameEntry`，模拟器使用 `EmulatorEntry`，两者均从 `auto_mas_core.adapters.game` 导入。
 - `<设备配置类>`：与 `decl.device_class` 一致。宿主在该集合内登记当前游戏实例的设备。
-- `<该游戏类型需要扩展的字段声明>`：沿用配置框架的字段声明方式，保留父分组提供的字段。没有扩展字段时，可以直接继承基类的信息分组。配置声明与提交方式见[配置框架](../../core/config.md)。
+- `<该游戏类型需要扩展的字段声明>`：沿用配置框架的字段声明方式，保留父分组提供的字段。没有扩展字段时，可以直接继承基类的信息分组。配置声明与提交方式见[配置框架](/developer/core/config.md)。
 
 ### 游戏基础字段
 
@@ -241,7 +241,7 @@ class <设备配置类>(<设备配置基类>):
 
 客户端控制器继承 `GameControl`，模拟器控制器继承 `EmulatorControl`。控制器的两个类型参数分别对应 `decl.game_class` 和 `decl.device_class`。
 
-插件通过 SDK 导出的 `Config` 读取主程序设置和宿主信息，访问方式见[调用宿主能力](../fundamentals/host-capabilities.md)。
+插件通过 SDK 导出的 `Config` 读取主程序设置和宿主信息，访问方式见[调用宿主能力](/developer/plugins/fundamentals/host-capabilities.md)。
 
 ```python
 from auto_mas_core.adapters.game import GameControl
@@ -291,13 +291,13 @@ async def refresh(self) -> None:
 
 ### 设备订阅
 
-控制器基类提供申请订阅、取消订阅和查询占用的方法，可以直接使用，无需自行实现。插件通过准备和恢复钩子补充具体的设备处理，调用顺序见[订阅流程](./framework.md#订阅流程)。
+控制器基类提供申请订阅、取消订阅和查询占用的方法，可以直接使用，无需自行实现。插件通过准备和恢复钩子补充具体的设备处理，调用顺序见[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)。
 
 宿主订阅设备时，基类在首次订阅后调用准备钩子。同一票据重复订阅会增加引用计数，最后一次退订时才调用恢复钩子。宿主退出游戏订阅时，基类也会释放该票据仍持有的全部设备订阅。
 
 #### 订阅设备 | subscribe_device
 
-宿主在[订阅流程](./framework.md#订阅流程)的“订阅设备实例”步骤调用此方法。基类登记设备占用，调用准备钩子，并返回设备操作句柄。可以直接使用，无需自行实现。
+宿主在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“订阅设备实例”步骤调用此方法。基类登记设备占用，调用准备钩子，并返回设备操作句柄。可以直接使用，无需自行实现。
 
 ```python
 <设备操作句柄> = await <设备控制器>.subscribe_device(
@@ -316,7 +316,7 @@ async def refresh(self) -> None:
 
 #### 准备设备环境 | \_on_device_subscribed
 
-宿主首次为当前票据取得设备使用资格时，控制器基类调用此钩子，执行[订阅流程](./framework.md#订阅流程)中的“准备设备环境”。基类仅提供空钩子，需要申请外部资源或临时修改设备设置时，由插件自行实现。
+宿主首次为当前票据取得设备使用资格时，控制器基类调用此钩子，执行[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)中的“准备设备环境”。基类仅提供空钩子，需要申请外部资源或临时修改设备设置时，由插件自行实现。
 
 ```python
 async def _on_device_subscribed(self, device_uid: UUID, expect: object | None) -> None:
@@ -330,7 +330,7 @@ async def _on_device_subscribed(self, device_uid: UUID, expect: object | None) -
 
 #### 退订设备 | unsubscribe_device
 
-宿主在[订阅流程](./framework.md#订阅流程)的“退订设备实例”步骤释放设备操作句柄，句柄通过此方法归还一次订阅引用。可以直接使用，无需自行实现。
+宿主在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订设备实例”步骤释放设备操作句柄，句柄通过此方法归还一次订阅引用。可以直接使用，无需自行实现。
 
 以下两种方法等价，设备操作句柄仅能取消订阅一次，请勿重复调用。
 
@@ -341,7 +341,7 @@ await <设备操作句柄>.release()
 
 #### 恢复设备环境 | \_on_device_unsubscribed
 
-在[订阅流程](./framework.md#订阅流程)的“退订设备实例”步骤，最后一次退订触发此钩子。准备设备环境中途失败时，基类也会尝试调用此钩子。基类仅提供空钩子，需要此能力时，由插件按实际取得的资源和已保存的备份自行实现。
+在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订设备实例”步骤，最后一次退订触发此钩子。准备设备环境中途失败时，基类也会尝试调用此钩子。基类仅提供空钩子，需要此能力时，由插件按实际取得的资源和已保存的备份自行实现。
 
 ```python
 async def _on_device_unsubscribed(self, device_uid: UUID) -> None:
@@ -351,11 +351,11 @@ async def _on_device_unsubscribed(self, device_uid: UUID) -> None:
         <释放已为该设备取得的资源>
 ```
 
-- **恢复失败**：插件保留该设备的备份并抛出异常，供下次恢复时重试。基类清除设备占用后向调用方报告异常，后续恢复见[中断后的恢复](./framework.md#中断后的恢复)。
+- **恢复失败**：插件保留该设备的备份并抛出异常，供下次恢复时重试。基类清除设备占用后向调用方报告异常，后续恢复见[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)。
 
 #### 退订全部设备 | unsubscribe_all
 
-宿主在[订阅流程](./framework.md#订阅流程)的“退订游戏实例”步骤调用此方法，释放指定游戏订阅票据仍持有的全部设备订阅。某台设备恢复失败时，继续处理其余设备，最后向调用方报告遇到的第一个异常。可以直接使用，无需自行实现。
+宿主在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订游戏实例”步骤调用此方法，释放指定游戏订阅票据仍持有的全部设备订阅。某台设备恢复失败时，继续处理其余设备，最后向调用方报告遇到的第一个异常。可以直接使用，无需自行实现。
 
 ```python
 await <设备控制器>.unsubscribe_all(<游戏订阅票据>)
@@ -363,7 +363,7 @@ await <设备控制器>.unsubscribe_all(<游戏订阅票据>)
 
 #### 查询占用用途 | device_usage
 
-宿主通过此方法查询[使用资格与引用计数](./framework.md#使用资格与引用计数)中的占用登记，用于展示设备当前占用用途和等待原因。设备被订阅时返回首次订阅传入的 `usage`，设备空闲时返回 `None`。可以直接使用，无需自行实现。
+宿主通过此方法查询[使用资格与引用计数](/developer/plugins/game-adapters/framework.md#使用资格与引用计数)中的占用登记，用于展示设备当前占用用途和等待原因。设备被订阅时返回首次订阅传入的 `usage`，设备空闲时返回 `None`。可以直接使用，无需自行实现。
 
 ```python
 <占用用途或 None> = <设备控制器>.device_usage(<设备实例 UID>)
@@ -393,11 +393,11 @@ async def <操作方法名>(
 
 ### 中断后的恢复
 
-插件通过以下方法实现[中断后的恢复](./framework.md#中断后的恢复)，在程序重新启动后继续处理上次未完成的设备恢复，并向管理页报告待恢复设备。
+插件通过以下方法实现[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)，在程序重新启动后继续处理上次未完成的设备恢复，并向管理页报告待恢复设备。
 
 #### 启动恢复 | startup
 
-宿主启动时，在游戏配置激活后逐个调用已登记游戏实例的 `startup()`。插件在这里完成[中断后的恢复](./framework.md#中断后的恢复)中的“检查遗留状态”和“尝试恢复”。基类仅提供空钩子，需要此能力时由插件自行实现。
+宿主启动时，在游戏配置激活后逐个调用已登记游戏实例的 `startup()`。插件在这里完成[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)中的“检查遗留状态”和“尝试恢复”。基类仅提供空钩子，需要此能力时由插件自行实现。
 
 ```python
 async def startup(self) -> None:
@@ -407,7 +407,7 @@ async def startup(self) -> None:
 
 #### 待恢复状态 | recovery_pending
 
-游戏管理页通过设备配置的 `ui.recovery_pending` 读取此方法的返回值，对应[中断后的恢复](./framework.md#中断后的恢复)中的“展示待恢复设备”。已有基类实现，可以扩展能力。基类默认返回 `False`，插件需要报告待恢复状态时，根据设备保留的恢复材料扩展。
+游戏管理页通过设备配置的 `ui.recovery_pending` 读取此方法的返回值，对应[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)中的“展示待恢复设备”。已有基类实现，可以扩展能力。基类默认返回 `False`，插件需要报告待恢复状态时，根据设备保留的恢复材料扩展。
 
 ```python
 def recovery_pending(self, uid: UUID) -> bool:
@@ -416,11 +416,11 @@ def recovery_pending(self, uid: UUID) -> bool:
 
 ### 操作串行
 
-插件通过同一把操作锁组织需要依次执行的操作，并向宿主报告忙闲。功能设计见[操作串行](./framework.md#操作串行)。
+插件通过同一把操作锁组织需要依次执行的操作，并向宿主报告忙闲。功能设计见[操作串行](/developer/plugins/game-adapters/framework.md#操作串行)。
 
 #### 操作锁 | operation_scope
 
-插件在需要串行化的操作中使用同一把锁。基类提供的 `operation_scope()` 负责[操作串行](./framework.md#操作串行)中的“等待执行”和“结束操作”。基类等待取得锁，并在操作完成或抛出异常后释放锁，同时通知宿主更新界面。可以直接使用，无需自行实现。
+插件在需要串行化的操作中使用同一把锁。基类提供的 `operation_scope()` 负责[操作串行](/developer/plugins/game-adapters/framework.md#操作串行)中的“等待执行”和“结束操作”。基类等待取得锁，并在操作完成或抛出异常后释放锁，同时通知宿主更新界面。可以直接使用，无需自行实现。
 
 ```python
 async with self.operation_scope(<操作锁>):
@@ -431,7 +431,7 @@ async with self.operation_scope(<操作锁>):
 
 #### 操作忙闲 | busy
 
-插件通过此属性实现[操作串行](./framework.md#操作串行)中的“报告忙闲”。宿主读取 `busy` 判断当前应限制哪些操作和配置编辑入口。已有基类实现，可以扩展能力。基类默认返回 `False`，需要操作串行时，由插件扩展为返回实际忙闲状态。
+插件通过此属性实现[操作串行](/developer/plugins/game-adapters/framework.md#操作串行)中的“报告忙闲”。宿主读取 `busy` 判断当前应限制哪些操作和配置编辑入口。已有基类实现，可以扩展能力。基类默认返回 `False`，需要操作串行时，由插件扩展为返回实际忙闲状态。
 
 ```python
 @property
@@ -443,11 +443,11 @@ def busy(self) -> bool:
 
 ### 组件检查与版本更新
 
-插件可以通过以下方法执行组件维护、提供状态和通知界面更新。功能设计见[组件检查与版本更新](./framework.md#组件检查与版本更新)。
+插件可以通过以下方法执行组件维护、提供状态和通知界面更新。功能设计见[组件检查与版本更新](/developer/plugins/game-adapters/framework.md#组件检查与版本更新)。
 
 #### 维护操作 | maintenance
 
-插件可以在[组件检查与版本更新](./framework.md#组件检查与版本更新)中使用此方法执行组件检查或更新。基类仅提供空钩子，需要此能力时由插件自行实现，并将相应操作入口绑定到它。基类默认抛出 `NotImplementedError`。
+插件可以在[组件检查与版本更新](/developer/plugins/game-adapters/framework.md#组件检查与版本更新)中使用此方法执行组件检查或更新。基类仅提供空钩子，需要此能力时由插件自行实现，并将相应操作入口绑定到它。基类默认抛出 `NotImplementedError`。
 
 ```python
 async def maintenance(self, action: str) -> dict:
@@ -459,7 +459,7 @@ async def maintenance(self, action: str) -> dict:
 
 #### 维护状态 | maintenance_snapshot
 
-在[组件检查与版本更新](./framework.md#组件检查与版本更新)中，游戏管理页通过游戏配置的 `ui.maintenance` 读取此属性，展示组件状态、版本或更新进度。已有基类实现，可以扩展能力。基类默认返回空字典，插件需要展示维护信息时，扩展为返回对应界面约定的状态字段。
+在[组件检查与版本更新](/developer/plugins/game-adapters/framework.md#组件检查与版本更新)中，游戏管理页通过游戏配置的 `ui.maintenance` 读取此属性，展示组件状态、版本或更新进度。已有基类实现，可以扩展能力。基类默认返回空字典，插件需要展示维护信息时，扩展为返回对应界面约定的状态字段。
 
 ```python
 @property
@@ -469,7 +469,7 @@ def maintenance_snapshot(self) -> dict:
 
 #### 通知状态更新 | runtime_changed
 
-插件在维护状态等控制器运行信息变化后调用此方法，让宿主重新读取配置中的虚拟字段并更新界面，完成[组件检查与版本更新](./framework.md#组件检查与版本更新)中的状态通知。可以直接使用，无需自行实现。
+插件在维护状态等控制器运行信息变化后调用此方法，让宿主重新读取配置中的虚拟字段并更新界面，完成[组件检查与版本更新](/developer/plugins/game-adapters/framework.md#组件检查与版本更新)中的状态通知。可以直接使用，无需自行实现。
 
 ```python
 <更新控制器保存的运行信息>
@@ -478,7 +478,7 @@ def maintenance_snapshot(self) -> dict:
 
 ### 广告拦截 | set_block_ad
 
-用户更改“屏蔽模拟器广告”开关时，宿主接收[配置字段的变更信号](../../core/config.md#配置信号与事件)，将新值传给每个已登记游戏实例的控制器。基类仅提供空钩子，需要广告拦截能力时，由插件自行实现宿主机侧的设置处理。
+用户更改“屏蔽模拟器广告”开关时，宿主接收[配置字段的变更信号](/developer/core/config.md#配置信号与事件)，将新值传给每个已登记游戏实例的控制器。基类仅提供空钩子，需要广告拦截能力时，由插件自行实现宿主机侧的设置处理。
 
 ```python
 async def set_block_ad(self, enabled: bool) -> None:
@@ -526,7 +526,7 @@ async def <操作方法名>(
   - `open_store`：没有额外参数。
   - `install_app`：填写 `path: Path`，指定宿主机上的安装包路径，配置触发器从 `installation.path` 读取该值。
 
-使用受控模拟器配置时，插件可在 `open()` 中接入[强制清理](./framework.md#强制清理)的“启动前清理”。
+使用受控模拟器配置时，插件可在 `open()` 中接入[强制清理](/developer/plugins/game-adapters/framework.md#强制清理)的“启动前清理”。
 
 ### 关闭全部设备 | close_all
 
@@ -537,7 +537,7 @@ async def close_all(self) -> None:
     <通过模拟器批量入口关闭当前游戏实例下的设备并处理各设备的关闭结果>
 ```
 
-使用受控模拟器配置时，各设备的关闭流程可以接入[强制清理](./framework.md#强制清理)的“关闭时清理”。
+使用受控模拟器配置时，各设备的关闭流程可以接入[强制清理](/developer/plugins/game-adapters/framework.md#强制清理)的“关闭时清理”。
 
 ### 多开管理
 
@@ -656,7 +656,7 @@ async def <方法名>(self, uid: UUID) -> <返回值类型> | None:
 
 ### 实例设置
 
-宿主通过以下方法提供实例设置的读取、保存，以及用户设置基准和稳定模式操作。其与任务临时设置的配合见[设置管理](./framework.md#设置管理)。
+宿主通过以下方法提供实例设置的读取、保存，以及用户设置基准和稳定模式操作。其与任务临时设置的配合见[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)。
 
 #### 读取实例设置 | read_settings
 
@@ -697,7 +697,7 @@ async def write_settings(
 
 #### 保存用户设置 | save_settings
 
-用户保存实例设置时，宿主调用此方法写入变更并返回最新设置视图。需要配置守卫时，插件同时更新用户设置基准，对应[设置管理](./framework.md#设置管理)中“基准设置”的保存。基类仅提供空钩子，提供 `settings` 能力时需要自行实现。
+用户保存实例设置时，宿主调用此方法写入变更并返回最新设置视图。需要配置守卫时，插件同时更新用户设置基准，对应[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)中“基准设置”的保存。基类仅提供空钩子，提供 `settings` 能力时需要自行实现。
 
 ```python
 async def save_settings(
@@ -716,7 +716,7 @@ async def save_settings(
 
 #### 采集配置基准 | capture_baseline
 
-用户请求将设备当前设置保存为基准时，宿主调用此方法，供[设置管理](./framework.md#设置管理)的“应用基准设置”步骤后续使用。基类仅提供空钩子，需要配置守卫时自行实现。
+用户请求将设备当前设置保存为基准时，宿主调用此方法，供[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)的“应用基准设置”步骤后续使用。基类仅提供空钩子，需要配置守卫时自行实现。
 
 ```python
 async def capture_baseline(
@@ -731,7 +731,7 @@ async def capture_baseline(
 
 #### 应用稳定模式 | apply_stable_mode
 
-用户请求应用稳定模式时，宿主调用此方法，执行[设置管理](./framework.md#设置管理)中的“应用稳定设置”。基类仅提供空钩子，提供 `stable_mode` 能力时需要自行实现。
+用户请求应用稳定模式时，宿主调用此方法，执行[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)中的“应用稳定设置”。基类仅提供空钩子，提供 `stable_mode` 能力时需要自行实现。
 
 ```python
 async def apply_stable_mode(self, uid: UUID, *, ticket: LockTicket) -> list[str]:

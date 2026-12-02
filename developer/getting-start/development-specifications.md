@@ -2,6 +2,8 @@
 
 本页汇总了参与 AUTO-MAS 开发时需遵守的仓库、Git 协作、测试、更新日志及代码风格约定。
 
+主程序、SDK 和插件开发还须遵循[开发与调试](/developer/getting-start/develop.md)，尤其是涉及插件契约、配套发行和旧配置迁移的改动。
+
 ## 仓库一览
 
 | 项目 | 仓库 |
@@ -140,7 +142,7 @@ feat(core): 改进数据库连接模块
 
 ### 本地与 CI 命令
 
-完整的本地测试命令与 CI 检查范围见[测试与验证](./testing.md)。
+完整的本地测试命令与 CI 检查范围见[测试与验证](/developer/getting-start/testing.md)。
 
 ## 版本记录
 
@@ -213,7 +215,7 @@ class GlobalConfig(ConfigEntry):
     Notify: NotifyFields = Field(default_factory=NotifyFields)
 ```
 
-配置字段与校验规则只在配置模型中声明一份，API 的输入输出类型均由此派生；运行时临时状态不作为持久化字段。详细写法见[配置管理](../core/config.md)。
+配置字段与校验规则只在配置模型中声明一份，API 的输入输出类型均由此派生；运行时临时状态不作为持久化字段。详细写法见[配置管理](/developer/core/config.md)。
 
 ## 后端函数调用
 

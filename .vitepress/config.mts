@@ -18,6 +18,7 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
             items: [
                 page("环境配置", "Environment Setup", "/developer/getting-start/environment"),
                 page("开发规范", "Development Standards", "/developer/getting-start/development-specifications"),
+                ...(locale === "zh" ? [page("开发与调试", "", "/developer/getting-start/develop")] : []),
                 page("测试与验证", "Testing and Verification", "/developer/getting-start/testing"),
                 page("构建与发布", "Build and Release", "/developer/getting-start/build-and-publish"),
             ],
@@ -59,12 +60,19 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
                     }),
                 },
                 {
-                    ...page("脚本专项适配", "Script Adapters", "/developer/plugins/script-adapters/"),
+                    ...page("托管适配插件", "Script Adapters", "/developer/plugins/script-adapters/"),
                     collapsed: true,
                     items: [
-                        page("独立脚本插件", "Standalone Script Plugins", "/developer/plugins/script-adapters/standalone"),
-                        page("主程序内置专项", "Built-in Script Adapters", locale === "zh" ? "/developer/plugins/script-adapters/#主程序内置专项" : "/developer/plugins/script-adapters/#built-in-script-adapters"),
-                        page("专项配置语义", "Script Configuration Semantics", "/developer/plugins/script-adapters/config-semantics"),
+                        ...(locale === "zh"
+                            ? [
+                                page("实现托管适配", "", "/developer/plugins/script-adapters/implementation"),
+                                page("扩展托管能力", "", "/developer/plugins/script-adapters/capabilities"),
+                            ]
+                            : [
+                                page("独立脚本插件", "Standalone Script Plugins", "/developer/plugins/script-adapters/standalone"),
+                                page("主程序内置专项", "Built-in Script Adapters", "/developer/plugins/script-adapters/#built-in-script-adapters"),
+                                page("专项配置语义", "Script Configuration Semantics", "/developer/plugins/script-adapters/config-semantics"),
+                            ]),
                         {
                             ...page("MFW 风味专项", "MFW Flavor Adapters", locale === "zh" ? "/developer/plugins/script-adapters/mfw/" : "/developer/plugins/script-adapters/mfw/develop"),
                             collapsed: true,

@@ -13,7 +13,11 @@
 宿主通过 `app/plugin/runtime/loader.py` 导入插件包并取得插件类，供启用阶段创建插件实例。
 
 1. **导入插件包**：宿主根据插件注册项中的导入包名和来源定位顶层 Python 包，并执行包入口的 `__init__.py`。插件需要在该文件中将插件类导出为 `PLUGIN`。
-2. **校验插件**：宿主确认 `PLUGIN` 是 `BasePlugin` 的子类。插件导出 `PLUGIN_API_VERSION` 时，宿主还会确认协议主版本一致。
+2. **校验插件**。宿主确认 `PLUGIN` 是 `BasePlugin` 的子类。
+
+::: info 插件兼容性改动待落地
+目前加载器会在导入后检查插件声明的协议主版本。后续将移除整个插件协议号机制，改为在导入前核对插件的 `auto-mas-core` 依赖声明。 [版本演进规则](/developer/getting-start/develop.md#版本演进规则)
+:::
 
 - **加载结果**
   - `disabled`：加载成功，可启用、重载、卸载。宿主持有插件类，并记录 `requires` 和 `wants` 声明的服务名。

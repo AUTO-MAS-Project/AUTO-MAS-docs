@@ -66,7 +66,7 @@ cd AUTO-MAS
 
 :::
 
-准备提交改动时，请从最新的上游 `dev` 新建开发分支，详见[开发规范](./development-specifications.md#git-分支)。
+准备提交改动时，请从最新的上游 `dev` 新建开发分支，详见[开发规范](/developer/getting-start/development-specifications.md#git-分支)。
 
 ### 2. 后端环境搭建
 
