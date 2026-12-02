@@ -65,7 +65,9 @@ class Plugin(ScriptAdapterPlugin):
 
 `UserEntry.Info.mode` 使用 `UserConfigMode`。`SCRIPT`、`USER`、`DIRECT` 对应原有序列化值 `脚本`、`用户`、`直控`。
 
-如需复制、回收项目或补齐账号配置，订阅[配置集合信号](../../core/config.md)。运行时 `add` 的 `source_uid` 表示整套托管复制。仅复用 MaaFW 项目的导入入口只处理项目。项目就绪后显式补齐账号队列，账号读接口只读取已保存的配置。多字段联动或异步准备可覆写配置的 `update()`，通过 `explicit_group_patch()` 读取明确提交的字段，复核当前状态后复用基类提交。
+整套托管复制会发送运行时 `add` 事件。`event.add_arguments.source_uid` 指向来源托管，`regenerate_uuids` 为真。用 `event.uid` 定位新托管，并通过 `on_commit()` 在复制提交后建立项目副本。仅复用 MaaFW 项目时，由项目导入入口在文件就绪后补齐目标账号的空队列。[配置集合信号](../../core/config.md)
+
+账号读取接口返回已保存的队列。需要联动多个字段或异步准备时，覆写账号配置的 `update()`，用 `explicit_group_patch()` 读取本次提交的字段。准备完成后复核当前账号和项目状态，再调用基类的 `update()` 提交。
 
 后续待办包括将原生导入迁到 `action`，将删除前检查迁至集合守卫，以及将可选更新移出调度的必要收尾。
 
