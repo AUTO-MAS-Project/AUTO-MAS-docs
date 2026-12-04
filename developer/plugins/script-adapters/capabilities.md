@@ -16,7 +16,9 @@
 
 配套适配器使用原生配置触发器声明操作。先发布配套 wheel，再发布宿主。启动升级在业务配置激活前安装依赖并转换旧档，安装或迁移失败会中止启动并保留配置源。
 
-后续迁移涵盖 MaaEnd 与 OKWW 的原生导入触发器、ZzzOd 的删除守卫与槽清理，以及 MaaFW、M9A、MSS 对可取消长操作和必要收尾的拆分。
+MaaEnd 和 OKWW 在托管及账号配置中通过 `action.import_native` 导入原生配置。面板从配置提示读取可用性，再调用 `panel.runAction('action', 'import_native')`。处理器用 `@trigger_field("action.import_native")` 注册，持有 `lock_native_import()` 期间按当前配置调用 `native_import_directory()` 确定目标，校验来源和目标后归档并覆盖。
+
+删除专项资源时，使用所属集合的 `register_remove_guard()` 校验并捕获资源，再用 `remove` 信号登记 `on_commit()`。整托管删除由托管集合捕获全部账号资源。系统移除类型后才能解绑。ZzzOd 把恢复历史复制到托管目录以外，并在提交后回收空闲槽。
 
 ## 游戏与设备
 
