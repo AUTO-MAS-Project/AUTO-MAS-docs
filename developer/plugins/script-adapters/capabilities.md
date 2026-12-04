@@ -2,6 +2,24 @@
 
 插件可以在 `ScriptTypeDecl` 中补充可选声明，使用宿主提供的游戏绑定、资源预下载、配置恢复、维护任务和桌面分身等能力。以下声明均填写在插件类的 `decl = ScriptTypeDecl(...)` 中。
 
+## 原生配置与集合信号
+
+这一节随支持配置集合信号、原生配置触发器和 `ConfigEntry.explicit_group_patch()` 的 AUTO-MAS 及配套适配器发布。
+
+托管和账号配置的 `action.edit_native`、`action.view_native` 对应 `SCRIPT_CONFIG`、`SCRIPT_VIEW`。按字段声明 `UiVisibility` 以控制入口。声明式页面由宿主渲染入口，原生 Vue 整页可复用 `ConfigSourceBlock` 或调用 `panel.startNativeSession()`。调度任务维护会话、锁以及保存或只读关闭流程。
+
+`UserEntry.Info.mode` 使用 `UserConfigMode`。`SCRIPT`、`USER`、`DIRECT` 对应原有序列化值 `脚本`、`用户`、`直控`。
+
+整套托管复制会发送运行时 `add` 事件。`event.add_arguments.source_uid` 指向来源托管，`regenerate_uuids` 为真。用 `event.uid` 定位新托管，并通过 `on_commit()` 在复制提交后建立项目副本。仅复用 MaaFW 项目时，由项目导入入口在文件就绪后补齐目标账号的空队列。[配置集合信号](/developer/core/config.md)
+
+账号读取接口返回已保存的队列。需要联动多个字段或异步准备时，覆写账号配置的 `update()`，用 `explicit_group_patch()` 读取本次提交的字段。准备完成后显式建立事务，在事务内复核当前账号和项目状态，再调用基类的 `update()` 提交。
+
+配套适配器使用原生配置触发器声明操作。先发布配套 wheel，再发布宿主。启动升级在业务配置激活前安装依赖并转换旧档，安装或迁移失败会中止启动并保留配置源。
+
+MaaEnd 和 OKWW 在托管及账号配置中通过 `action.import_native` 导入原生配置。面板从配置提示读取可用性，再调用 `panel.runAction('action', 'import_native')`。处理器用 `@trigger_field("action.import_native")` 注册，持有 `lock_native_import()` 期间按当前配置调用 `native_import_directory()` 确定目标，校验来源和目标后归档并覆盖。
+
+删除专项资源时，使用所属集合的 `register_remove_guard()` 校验并捕获资源，再用 `remove` 信号登记 `on_commit()`。整托管删除由托管集合捕获全部账号资源。系统移除类型后才能解绑。ZzzOd 把恢复历史复制到托管目录以外，并在提交后回收空闲槽。
+
 ## 游戏与设备
 
 宿主根据插件声明提供游戏选择和账号覆盖入口，再由游戏会话取得设备订阅。账号未覆盖游戏绑定时，沿用托管配置中指定的游戏实例和设备实例。任务中的使用方式见[游戏会话](/developer/plugins/script-adapters/implementation.md#游戏会话)，订阅机制见[游戏订阅](/developer/plugins/game-adapters/framework.md#游戏订阅)。
