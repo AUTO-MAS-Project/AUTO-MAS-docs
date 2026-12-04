@@ -47,7 +47,7 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 - 后端模块 `app/<模块名>/` 对应的测试请放在 `tests/<模块名>/`。
 - 插件自身的功能测试应在对应插件仓库完成；主程序与插件的协作则在主仓库中通过加载指定的已发布插件来验证。
 - 优先复用已有测试。需要新增用例时，从可复现的问题或公开接口出发，断言用户可感知的结果，将真实账号、外网和外部设备留在隔离边界之外。修复 Bug 的回归用例应满足「修复前失败、修复后通过」。
-- 测试的留存策略与 PR 验证记录要求，见[测试提交与维护规范](./development-specifications.md#测试提交与维护规范)。
+- 测试的留存策略与 PR 验证记录要求，见[测试提交与维护规范](/developer/getting-start/development-specifications.md#测试提交与维护规范)。
 
 ## 前端检查与单元测试（vp）
 
@@ -111,7 +111,7 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 - `run.mjs` 统一负责创建数据目录、准备测试种子并启动 Playwright，运行测试请直接使用上表中的 `vp run` 命令。
 - 用例所需配置尽量通过界面操作或公开 API 创建，仅在后端启动前必须存在的数据由启动器预置；多个场景共用的初始状态可抽成最小测试配置。
 - 编写断言时，从用户操作和最小可观察结果出发，等待界面状态、API 响应或 WebSocket 事件。验证持久化时，可通过比对隔离目录中的配置文件、离开页面再返回，或在需要时重启后端来确认。新增或修改用例后，先制造对应故障确认用例确实会失败，再还原代码重跑通过。
-- 一次性排查脚本留在本地即可；长期保留的用例与 PR 验证记录请遵循[测试提交与维护规范](./development-specifications.md#测试提交与维护规范)。如需协助挑选、运行或整理 E2E 结果，可参考 [mas-e2e](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-e2e/SKILL.md)。
+- 一次性排查脚本留在本地即可；长期保留的用例与 PR 验证记录请遵循[测试提交与维护规范](/developer/getting-start/development-specifications.md#测试提交与维护规范)。如需协助挑选、运行或整理 E2E 结果，可参考 [mas-e2e](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-e2e/SKILL.md)。
 
 ## `@real`（本机真实环境测试）
 
@@ -166,4 +166,4 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 - **文件组织**：真实用例与其他 E2E 用例同在 `frontend/e2e/`，必须带有 `@real` 标签（可再加专项标签）。单次运行由 `run-real.ps1` 调用 `run.mjs` 启动，批量分发由 `real-batch.mjs` 负责。新增专项路径时需写明所需的安装目录、托管、账号与设备前提；如需复制额外脚本数据，请同步更新启动器的种子规则与自检。
 - **隔离边界与真实影响**：默认隔离模式只复制目标所需的配置和数据，并清理副本中的账号通知设置；但脚本、游戏与模拟器运行在你的真实环境中，**可能会修改游戏状态或消耗资源**。批量运行要求每个目标独立隔离；如确需就地排查，请参照上文 E2E 调试方式使用专用数据目录。
 - **并发锁与收尾**：同一台机器同一时间只能运行一个 `@real`（由机器级锁控制）。如果中途强杀进程导致锁残留，请先确认真实测试进程已全部退出后再清理锁文件。用例结束后应等待任务终止、确认运行时恢复空闲，并只关闭本次测试启动的模拟器；若无法确认收尾状态，须在结果中保留异常信息以便人工排查。
-- **提交脱敏证据**：按[测试提交与维护规范](./development-specifications.md#pr-验证记录)填写命令、commit SHA、环境与结果，附上审核后的摘要关键字段与精选截图。提交前务必检查并剔除个人账号信息、敏感路径和凭据，不要直接上传完整报告。更多交接约定见 [mas-e2e](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-e2e/SKILL.md)。
+- **提交脱敏证据**：按[测试提交与维护规范](/developer/getting-start/development-specifications.md#pr-验证记录)填写命令、commit SHA、环境与结果，附上审核后的摘要关键字段与精选截图。提交前务必检查并剔除个人账号信息、敏感路径和凭据，不要直接上传完整报告。更多交接约定见 [mas-e2e](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-e2e/SKILL.md)。

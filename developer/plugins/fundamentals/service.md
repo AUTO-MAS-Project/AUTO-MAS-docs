@@ -4,7 +4,7 @@
 
 ## 服务声明
 
-插件通过 `provides_services` 将服务名映射到插件实例的方法。宿主登记该方法，调用方可按服务名取得它。见[调用其他插件的服务](./host-capabilities.md#调用其他插件的服务)。
+插件通过 `provides_services` 将服务名映射到插件实例的方法。宿主登记该方法，调用方可按服务名取得它。见[调用其他插件的服务](/developer/plugins/fundamentals/host-capabilities.md#调用其他插件的服务)。
 
 ```python
 from auto_mas_core import BasePlugin
@@ -21,7 +21,7 @@ class <插件类>(BasePlugin):
 
 ### FastAPI 路由
 
-将 `APIRouter` 赋给插件类的 `api_router`。宿主挂载路由，接口定义随路由进入 OpenAPI。需要生成前端 API 时，先启用插件，再按[生成前端 API](../../core/api.md#生成前端-api)的步骤操作。
+将 `APIRouter` 赋给插件类的 `api_router`。宿主挂载路由，接口定义随路由进入 OpenAPI。需要生成前端 API 时，先启用插件，再按[生成前端 API](/developer/core/api.md#生成前端-api)的步骤操作。
 
 ```python
 from auto_mas_core import BasePlugin

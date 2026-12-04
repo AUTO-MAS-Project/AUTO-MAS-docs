@@ -27,7 +27,7 @@ MAS 保存的是 **OBS 当前场景捕获到的内容**。切换脚本、游戏�
 3. 设置 **回放时长上限**。建议先使用 **5 分钟，即 300 秒**；需要保留更早的过程时，可根据电脑内存和编码设置增加至 10–30 分钟。时长和内存上限都会影响实际能保留的视频长度。
 4. 点击“应用”并关闭设置，回到 OBS 主界面，点击 **启动回放缓存**。按钮变为 **关闭回放缓存**，才表示缓存已经运行。OBS 中的相关步骤也可参考[回放缓存教程](https://obsproject.com/forum/resources/how-to-setup-instant-replay-in-obs-studio.613/)。
 
-![OBS 简单输出模式下的录像与回放缓存设置](../img/advanced-features/failure-replay-obs-output.png)
+![OBS 简单输出模式下的录像与回放缓存设置](/docs/img/advanced-features/failure-replay-obs-output.png)
 
 图中“回放缓存”尚未勾选，时长仍为 20 秒。实际使用时请勾选，并按上面的建议将时长设为 300 秒或更长，再回到主界面启动缓存。录像路径和编码器请按自己的电脑配置。
 
@@ -41,13 +41,13 @@ OBS 持续在内存中保留最近一段视频，收到保存请求后才将这�
 
 1. 在 OBS 中打开 **工具 → WebSocket 服务器设置**。部分版本将此项命名为“obs-websocket 设置”。
 
-   ![在 OBS 工具菜单中打开 WebSocket 服务器设置](../img/advanced-features/failure-replay-obs-tools.png)
+   ![在 OBS 工具菜单中打开 WebSocket 服务器设置](/docs/img/advanced-features/failure-replay-obs-tools.png)
 
 2. 勾选 **开启 WebSocket 服务器**（部分版本显示“启用 WebSocket 服务器”），端口可使用默认值 **4455**。
 3. 保持 **开启身份认证**（部分版本显示“启用身份验证”），设置或查看服务器密码，供下一步填写到 MAS。
 4. 点击“应用”或“确定”保存。
 
-![OBS WebSocket 服务器端口、身份认证和密码设置](../img/advanced-features/failure-replay-obs-websocket.png)
+![OBS WebSocket 服务器端口、身份认证和密码设置](/docs/img/advanced-features/failure-replay-obs-websocket.png)
 
 红框标出了身份认证和密码区域。图中顶部的“开启 WebSocket 服务器”尚未勾选，实际使用时也要勾选并保存；仅开启身份认证还不能连接。
 

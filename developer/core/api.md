@@ -4,7 +4,7 @@
 
 新增 FastAPI 接口或修改请求、响应模型后，需要重新生成前端的 TypeScript 类型和请求客户端。
 
-先按[启动后端服务](../getting-start/environment.md#_4-1-分别启动后端与前端)启动当前检出的后端。保持后端运行，在仓库根目录另开一个终端并执行以下命令。
+先按[启动后端服务](/developer/getting-start/environment.md#_4-1-分别启动后端与前端)启动当前检出的后端。保持后端运行，在仓库根目录另开一个终端并执行以下命令。
 
 ```sh
 cd frontend

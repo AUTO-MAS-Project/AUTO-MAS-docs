@@ -1,29 +1,89 @@
-# 脚本专项适配
+# 托管适配插件
 
-脚本专项把外部脚本的公开运行入口接入 AUTO-MAS。宿主负责托管、账号和调度，适配器提供配置声明、任务展开与脚本调用。先确定适配方式和能力归属，再修改对应配置、运行入口与页面。
+托管适配插件将外部脚本的管理方式接入 AUTO-MAS。宿主负责管理托管、账号和任务，插件提供托管配置、账号展开和脚本执行的具体实现。
 
-## 选择适配方式
+## 术语解释
 
-- **独立专项适配**：上游有自己的运行入口、配置和分发，例如 MAA 和奇想盒。后端由[独立专项插件](./standalone.md)提供，专项页面随主程序构建。
-- **主程序内置专项**：需要维护现存内置类型时，从[配置、注册和调度](#主程序内置专项)查找实现。
-- **MFW 风味专项**：上游是基于 MaaFramework 项目接口的脚本，通用 MFW 已覆盖导入和执行，专项只需补充个别能力。接入见[风味专项开发](./mfw/develop.md)。
+### 托管专项适配
 
-## 确定适配边界
+宿主登记的外部脚本管理能力，简称托管适配，由插件类上的 `script_type_key` 标识。每种托管适配声明自己的托管配置、账号配置和任务实现，同一类型可以创建多个托管。
 
-1. **明确用户操作**：先找可省去的手工步骤，例如导入、路径选择、初次配置或例行任务编排。记录上游的启动入口、配置归属、结果来源和发行物，再选用最接近的现有专项作为参考。
-2. **使用上游契约**：游戏内操作、脚本执行与成败、脚本配置语义由上游负责。复用上游 CLI、公开 API、原生配置界面以及公开的退出码、日志或报告。私有配置、队列、记录和资源格式只做透传。
-3. **实现 MAS 能力**：适配器可接入托管与账号管理、调度、计划表、通知、统计、模拟器生命周期和跨脚本编排。调度状态依据 MAS 实际观察的操作与上游公开结果记录。
-4. **处理缺少的入口**：上游领域缺少入口时先评估向上游提 PR。上游不受理或审核与发布周期过长时，确有必要的临时实现须标明移除条件。上游提供对应能力后，改为调用上游入口，清理临时实现、配置和界面。
+### 托管
 
-具体判据见主程序仓库 `.agents/skills/mas-script-specialized-adapter/references/blackbox-boundary.md`。
+托管涵盖管理一个外部脚本所需的配置信息、配置文件和控制方法，由配置管理、任务执行等部分共同实现。概念定义见[托管 | Script](/developer/core/terminology.md#托管-script)。
 
-## 主程序内置专项
+### 账号
 
-1. **找到类型注册**：从 `app/task/builtin_registration.py` 和对应的 `app/task/<专项>/registration.py` 查找类型声明。先看最接近的架构，例如 SRC、MaaEnd、General 或 ok-script 家族。
-2. **接入配置与页面**：在托管和账号配置中明确字段的所有者和用途；配置生效规则见[专项配置语义](./config-semantics.md)。同时检查新建入口、编辑页面和路由。后端 Schema 变更后按[前端开发](../../core/api.md)重新生成接口定义。
-3. **实现执行与收尾**：在对应任务模块中实现账号展开、启动、结果收集与收尾。临时写入的设置需在正常结束及异常路径恢复，进程和文件的清理分别处理。各级任务的责任见[任务调度](../../core/scheduling.md)。
-4. **验证完整流程**：从正常入口创建托管和账号，再发起专项支持的运行模式。核对检查提示、任务日志、挂起或取消后的收尾，以及历史结果。
+账号涵盖管理一个外部脚本的子配置所需的配置信息、配置文件和控制方法，由配置管理、任务执行等部分共同实现。概念定义见[账号 | User](/developer/core/terminology.md#账号-user)。
 
-## 相关规范
+### 托管配置 | ScriptEntry
 
-主程序仓库的 `.agents/skills/mas-script-specialized-adapter/SKILL.md` 索引了各架构的示例、前端模板和适配代码规范。
+托管的数据配置基类，其实例保存在 `Config.ScriptConfig` 中，负责保存托管中的结构化配置信息及账号集合。插件继承后扩展所需的配置字段，并将 `users` 收窄为自己的账号配置类型。
+
+### 账号配置 | UserEntry
+
+账号的数据配置基类，承载单个账号在宿主中保存的结构化配置信息，包括账号信息、脚本配置来源、游戏设备绑定、计划表关联和通知选项。其实例属于托管配置的 `users` 集合，是账号在配置模型中的数据对象。
+
+### 计划配置 | PlanEntry
+
+计划表的数据配置基类，承载计划表的名称及插件定义的计划内容。其实例保存在 `Config.PlanConfig` 中，可由多个账号关联。概念定义见[计划表 | Plan](/developer/core/terminology.md#计划表-plan)。
+
+### L3 账号展开任务 | UserExpander
+
+托管任务在任务调度 L3 层的执行对象，负责组织一次托管运行中的账号任务，涵盖托管级检查、共用资源准备、账号派发和托管级收尾。其下属的 L4 分别承担各账号的具体执行。
+
+### L4 账号执行任务 | ModeWorker
+
+账号任务在任务调度 L4 层的执行对象，代表一个账号在指定执行模式下的一次运行，涵盖账号级检查、运行准备、具体执行和收尾。自动代理、配置编辑和配置查看是其对应的三种执行模式。
+
+## 声明托管类型
+
+从 `auto_mas_core.adapters.script` 导入 `ScriptAdapterPlugin` 和 `ScriptTypeDecl`。在插件类上声明类型键和适配实现，并按[导出插件入口](/developer/plugins/fundamentals/develop.md#导出插件入口)将插件类导出为 `PLUGIN`。
+
+```python
+from auto_mas_core import TaskMode
+from auto_mas_core.adapters.script import ScriptAdapterPlugin, ScriptTypeDecl
+
+
+class <插件类>(ScriptAdapterPlugin):
+    script_type_key = "<托管类型键>"
+    decl = ScriptTypeDecl(
+        script_type=<托管配置类>,
+        user_type=<账号配置类>,
+        expander_class=<账号展开任务类>,
+        plan_type=<计划配置类或 None>,
+        supported_modes=(<支持的 TaskMode 枚举值>,),
+    )
+
+
+PLUGIN = <插件类>
+```
+
+- `script_type_key`：用于列出托管类型和创建托管的标识，发布后保持稳定。
+- `decl`：宿主登记配置类型和调用托管适配实现的声明。
+
+  - `script_type`：继承 `ScriptEntry` 的具体配置类，写法见[托管配置类](/developer/plugins/script-adapters/implementation.md#托管配置类)。
+  - `user_type`：继承 `UserEntry` 的具体配置类，应与 `script_type.users` 的成员类型一致，写法见[账号配置类](/developer/plugins/script-adapters/implementation.md#账号配置类)。
+  - `expander_class`：继承 `UserExpander` 的具体任务类，写法见[L3](/developer/plugins/script-adapters/implementation.md#l3-账号展开任务)。
+  - `plan_type`：可选，默认值为 `None`。需要该托管类型的计划表时，提供继承 `PlanEntry` 的配置类，写法见[计划配置类](/developer/plugins/script-adapters/implementation.md#计划配置类)。
+  - `supported_modes`：非空的执行模式元组。基类默认声明以下三种模式，插件应按已实现的能力选择。
+
+    - `TaskMode.AUTO_PROXY`：自动代理。
+    - `TaskMode.SCRIPT_CONFIG`：编辑脚本配置。
+    - `TaskMode.SCRIPT_VIEW`：只读查看脚本配置。
+
+  - `supports_game_binding`：可选，声明是否接入宿主游戏管理，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
+  - `supports_account_game_override`：可选，声明是否允许账号覆盖托管的游戏绑定，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
+  - `game_binding_enabled`：可选，根据当前托管配置判断是否启用游戏绑定，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
+  - `game_kinds`：可选，声明支持的游戏类别，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
+  - `game_kind`：可选，根据当前托管配置判断游戏类别，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
+  - `supports_mod_avd`：可选，声明是否支持 ModAVD，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
+  - `expect_builder`：可选，提供模拟器任务期望，见[模拟器期望](/developer/plugins/script-adapters/capabilities.md#模拟器期望)。
+  - `prefetch_check`：可选，提供运行所需的文件需求，见[资源预下载](/developer/plugins/script-adapters/capabilities.md#资源预下载)。
+  - `restore_pools`：可选，登记配置归档与恢复目标，见[配置恢复](/developer/plugins/script-adapters/capabilities.md#配置恢复)。
+  - `maintenance_expander`：可选，提供维护任务的 L3，见[维护任务](/developer/plugins/script-adapters/capabilities.md#维护任务)。
+  - `maintenance_default_user_name`：可选，指定托管级维护任务的运行节点名称，见[维护任务](/developer/plugins/script-adapters/capabilities.md#维护任务)。
+  - `desktop_session_check`：可选，检查当前配置是否支持桌面分身，见[桌面分身](/developer/plugins/script-adapters/capabilities.md#桌面分身)。
+  - `first_account_mode`：可选，指定首次创建账号的方式，见[账号创建](/developer/plugins/script-adapters/capabilities.md#账号创建)。
+  - `new_user_defaults`：可选，提供账号初始配置，见[账号创建](/developer/plugins/script-adapters/capabilities.md#账号创建)。
+  - `activity_game`：可选，提供游戏活动标识，见[游戏活动](/developer/plugins/script-adapters/capabilities.md#游戏活动)。

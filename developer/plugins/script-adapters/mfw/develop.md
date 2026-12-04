@@ -5,7 +5,7 @@ MFW 风味在主程序中登记一种托管类型，并通过钩子和前端描�
 ## 先判断要不要做风味
 
 1. **确认项目接口**：MFW 直接读取项目 `interface.json` 声明的任务、资源、控制器和选项。只需导入和运行项目时，按[MFW 项目指南](/docs/script-guide/maafw)配置。
-2. **判断扩展归属**：项目特有的身份、提示、运行前编排和少量表单通过风味实现。通用能力放进 MFW 引擎，项目任务执行和结果判断沿用上游入口。需要独立运行契约时参考[独立专项适配](../standalone.md)。
+2. **判断扩展归属**：项目特有的身份、提示、运行前编排和少量表单通过风味实现。通用能力放进 MFW 引擎，项目任务执行和结果判断沿用上游入口。需要独立运行契约时参考[独立专项适配](/developer/plugins/script-adapters/implementation.md)。
 3. **阅读契约与样例**：先查看主程序中的 `app/task/MaaFW/AGENTS.md`、`MaaFWFlavor` 契约及现有 M9A、MSS 实现。风味代码通过 `FLAVOR` 接入，不为每个项目在引擎内增加类型分支。参见 [MFW 维护说明](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/app/task/MaaFW/AGENTS.md)和[风味契约](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/app/task/MaaFW/tools/embedded/flavor.py)。
 
 ## 声明并登记配置

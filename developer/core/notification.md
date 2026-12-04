@@ -1,6 +1,6 @@
 # 通知系统
 
-通知系统是主程序的核心组件，入口为 `from app.core import Notify`。`app/core/notify/__init__.py` 创建全局实例，`app/core/notify/manager.py` 根据全局或账号配置确定投递目标，并组织渲染、发送和结果汇总。业务负责决定发送时机和组织消息内容。用户配置见[推送通知](../../docs/advanced-features/notification.md)。
+通知系统是主程序的核心组件，入口为 `from app.core import Notify`。`app/core/notify/__init__.py` 创建全局实例，`app/core/notify/manager.py` 根据全局或账号配置确定投递目标，并组织渲染、发送和结果汇总。业务负责决定发送时机和组织消息内容。用户配置见[推送通知](/docs/advanced-features/notification.md)。
 
 ## 发送通知
 
@@ -194,7 +194,7 @@ from app.models.notification import NotificationImage, image_reference
 2. **注册渠道**：在渠道包提供 `register() -> NotifyChannel`，声明设置元数据、作用域、启用字段，以及 `target_builder`、`send_adapter` 和 `sender_factory`。注册阶段只装配声明。
 3. **构造目标**：`target_builder` 读取宿主提供的 `ChannelConfig`，按显式启用的设置生成具有稳定 ID 的 `ChannelTarget`，并在目标上声明内容能力。
 4. **实现单次发送**：通过宿主注入的传输依赖，将 `RenderedNotification` 转换成渠道请求并判断送达结果。返回 `True` 或 `None` 表示成功，返回 `False` 或抛出异常表示失败。协议适配可用 `NotificationDeliveryError` 明确报告可否重试。
-5. **更新配置与验证**：增加配置字段或对外接口时，按[配置框架](./config.md)和[前端开发](./api.md)完成接入。验证投递逻辑时，复用 `tests/core/test_notify.py` 的替代发送器，检查启用范围、目标解析、内容选择和失败结果。
+5. **更新配置与验证**：增加配置字段或对外接口时，按[配置框架](/developer/core/config.md)和[前端开发](/developer/core/api.md)完成接入。验证投递逻辑时，复用 `tests/core/test_notify.py` 的替代发送器，检查启用范围、目标解析、内容选择和失败结果。
 
 ```json
 {

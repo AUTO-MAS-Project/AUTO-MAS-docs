@@ -1,6 +1,6 @@
 # 开发与调试
 
-本页从一个最小源码插件开始。它在启停时记录日志，可用于核对宿主是否发现、加载并运行了当前代码。先完成[开发环境配置](../../getting-start/environment.md)。
+本页从一个最小源码插件开始。它在启停时记录日志，可用于核对宿主是否发现、加载并运行了当前代码。先完成[开发环境配置](/developer/getting-start/environment.md)。
 
 ## 建立源码项目
 
@@ -31,17 +31,17 @@ version = "<发行版本>"
 readme = "<README 路径>"
 requires-python = "<Python 版本范围>"
 keywords = ["auto-mas-plugin", "auto-mas-id:<插件 ID>"]
-dependencies = ["auto-mas-core<SDK 版本范围>"]
+dependencies = ["auto-mas-core<Core 包版本要求>"]
 ```
 
 - `name`：发行包名，用于安装和版本解析。
 - `version`：PEP 440 版本。
 - `keywords`：保留 `auto-mas-plugin`，并提供一个 `auto-mas-id:<插件 ID>`。插件 ID 使用稳定的合法文件名，`auto_mas_core` 由宿主保留。
-- `readme`：指向存在的文件。发布前在[自述文件](./publish.md#自述文件)中补齐市场展示信息。
+- `readme`：指向存在的文件。发布前在[自述文件](/developer/plugins/fundamentals/publish.md#自述文件)中补齐市场展示信息。
 - `requires-python`：匹配目标宿主的 Python 版本。
-- `dependencies`：声明 `auto-mas-core` 和其他实际依赖，SDK 范围以实际验证过的宿主版本为准。
+- `dependencies` 声明 `auto-mas-core` 和其他实际依赖。SDK 版本要求以实测过的版本为准。 [插件包版本演进规则](/developer/getting-start/develop.md#插件包版本)
 
-下面是 `hello_demo` 的完整示例，运行环境为 Python 3.12。
+下面的示例使用 Python 3.12。将 `<Core 包版本要求>` 替换为实际验证过的 SDK 版本要求。
 
 ```toml
 [build-system]
@@ -55,7 +55,7 @@ description = "AUTO-MAS 最小插件示例"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 keywords = ["auto-mas-plugin", "auto-mas-id:hello_demo"]
-dependencies = ["auto-mas-core>=5,<6"]
+dependencies = ["auto-mas-core<Core 包版本要求>"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -83,14 +83,12 @@ where = ["src"]
 2. **导出类与协议版本**：在 `src/hello_demo/__init__.py` 将类导出为 `PLUGIN`。
 
    ```python
-   from auto_mas_core import PLUGIN_API_VERSION
-
    from .plugin import Plugin as PLUGIN
 
-   __all__ = ["PLUGIN", "PLUGIN_API_VERSION"]
+   __all__ = ["PLUGIN"]
    ```
 
-宿主加载时会检查 `PLUGIN` 是否为 `BasePlugin` 的子类。插件导出 `PLUGIN_API_VERSION` 时，宿主还会检查协议主版本。生命周期方法的调用时机见[插件生命周期](./runtime.md)。
+宿主加载时会检查 `PLUGIN` 是否为 `BasePlugin` 的子类。插件在 `dependencies` 声明用于求解的 Core 包版本要求。 [插件生命周期](/developer/plugins/fundamentals/runtime.md)
 
 ## 启用并验证源码插件
 
@@ -110,4 +108,4 @@ where = ["src"]
 
 将插件自己的仓库克隆到 `plugins/<插件 ID>/`，沿用原项目的插件 ID、发行名和导入名。在插件仓库提交和发布代码。需要发布为独立插件时，为新项目分别指定新的身份。
 
-同一插件的源码和发行包同时存在时，宿主优先使用源码。多个源码项目或不同发行包声明同一个插件 ID 时，宿主会报告冲突。验证 wheel 前先停止后端，把同 ID 源码移出扫描范围。重新启动后端，在插件中心安装并启用已收录的发行包，再核对安装来源和主要功能。目录刷新见[插件市场收录](./publish.md#插件市场收录)。
+同一插件的源码和发行包同时存在时，宿主优先使用源码。多个源码项目或不同发行包声明同一个插件 ID 时，宿主会报告冲突。验证 wheel 前先停止后端，把同 ID 源码移出扫描范围。重新启动后端，在插件中心安装并启用已收录的发行包，再核对安装来源和主要功能。目录刷新见[插件市场收录](/developer/plugins/fundamentals/publish.md#插件市场收录)。

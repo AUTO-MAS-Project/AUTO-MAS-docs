@@ -22,7 +22,7 @@ decl = GameTypeDecl(
 
 托管适配插件为宿主提供托管、账号及可选的计划表配置，并提供任务展开器。宿主据此创建该类型的托管配置，并在调度时按运行模式展开任务。
 
-接入步骤见[独立专项适配 · 声明托管类型](../script-adapters/standalone.md#声明托管类型)。
+接入步骤见[声明托管类型](/developer/plugins/script-adapters/index.md#声明托管类型)。
 
 ```python
 decl = ScriptTypeDecl(

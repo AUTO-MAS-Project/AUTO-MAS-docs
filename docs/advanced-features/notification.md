@@ -168,13 +168,13 @@ Channel API Key 是连接中国移动新消息服务的凭证，可以选择以�
 1. 确认当前手机卡为中国移动号码。
 
 2. 打开系统短信设置，进入「应用号」。
-   ![cmcc-1](../img/cmcc-nermsg/1.jpg)
+   ![cmcc-1](/docs/img/cmcc-nermsg/1.jpg)
 3. 搜索并打开「新消息ClawBot」应用号。
-   ![cmcc-2](../img/cmcc-nermsg/2.jpg)
+   ![cmcc-2](/docs/img/cmcc-nermsg/2.jpg)
    如果尚未开通 5G 消息，请按照手机页面提示完成开通。
 
 4. 在「新消息ClawBot」应用号中找到并复制 Channel API Key。
-   ![cmcc-3](../img/cmcc-nermsg/3.jpg)
+   ![cmcc-3](/docs/img/cmcc-nermsg/3.jpg)
 
    合法的 Channel API Key 通常以 `ak_` 或 `app_` 开头。复制时请确保内容完整，不要包含空格、换行或短信中的其他文字。
 

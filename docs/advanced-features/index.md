@@ -2,18 +2,18 @@
 
 基础用法跑通之后，可以再看看这些功能：
 
-- [模拟器管理](./emulator) —— 登记一次模拟器，各托管的模拟器配置由 AUTO-MAS 统一填。用模拟器的话建议先配这个。
-- [桌面分身](./desktop-session) —— 在独立的 Windows 桌面运行 PC 托管，按提示处理环境检测和连接问题。
-- [推送通知](./notification) —— 代理完了发消息到你的邮箱或手机。
-- [失败回放](./failure-replay) —— 配置 OBS 回放缓存，在自动代理失败后从历史记录查看视频。
-- [游戏签到工具](./game-sign) —— 自动完成各游戏社区的每日签到。
-- [MCP 服务](./mcp) —— 让 AI 替你操作 AUTO-MAS。
-- [自定义外观包](./appearance) —— 导入 ZIP 外观包，替换配色、背景、菜单图标和光标。
-- [桌宠包制作与导入](./mascot) —— 制作独立桌宠包，加入待机、工作、鼠标视线、任务结果和拖拽动画。
-- [让电脑定时开机](./Timed-Startup) —— 让电脑定时自动开机
-- [免密开机直达桌面](./skip-password) —— 让电脑开机时跳过开机密码输入与锁屏界面
-- [定时/延迟自启软件](./Timed-app-start) —— 让 AUTO-MAS 定时/延迟自启
-- [使用 Bot 自助排障](./cnb-bot) —— 在 AUTO-MAS QQ 群中上传日志包，让机器人分析问题。
+- [模拟器管理](/docs/advanced-features/emulator) —— 登记一次模拟器，各托管的模拟器配置由 AUTO-MAS 统一填。用模拟器的话建议先配这个。
+- [桌面分身](/docs/advanced-features/desktop-session) —— 在独立的 Windows 桌面运行 PC 托管，按提示处理环境检测和连接问题。
+- [推送通知](/docs/advanced-features/notification) —— 代理完了发消息到你的邮箱或手机。
+- [失败回放](/docs/advanced-features/failure-replay) —— 配置 OBS 回放缓存，在自动代理失败后从历史记录查看视频。
+- [游戏签到工具](/docs/advanced-features/game-sign) —— 自动完成各游戏社区的每日签到。
+- [MCP 服务](/docs/advanced-features/mcp) —— 让 AI 替你操作 AUTO-MAS。
+- [自定义外观包](/docs/advanced-features/appearance) —— 导入 ZIP 外观包，替换配色、背景、菜单图标和光标。
+- [桌宠包制作与导入](/docs/advanced-features/mascot) —— 制作独立桌宠包，加入待机、工作、鼠标视线、任务结果和拖拽动画。
+- [让电脑定时开机](/docs/advanced-features/Timed-Startup) —— 让电脑定时自动开机
+- [免密开机直达桌面](/docs/advanced-features/skip-password) —— 让电脑开机时跳过开机密码输入与锁屏界面
+- [定时/延迟自启软件](/docs/advanced-features/Timed-app-start) —— 让 AUTO-MAS 定时/延迟自启
+- [使用 Bot 自助排障](/docs/advanced-features/cnb-bot) —— 在 AUTO-MAS QQ 群中上传日志包，让机器人分析问题。
 
 ## 参考信息
 

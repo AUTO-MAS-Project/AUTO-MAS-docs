@@ -101,7 +101,7 @@ MaaEnd 是一个「明日方舟：终末地」第三方自动化工具，基于�
 
 #### 任务配置
 
-![alt text](../img/script-guide/maaend/快速配置.png)
+![alt text](/docs/img/script-guide/maaend/快速配置.png)
 右侧开关不启用时，直接使用您设定的MaaEnd配置，MAS不做任何修改；启用后，为您提供MAS额外增强的MaaEnd功能
 **涉及的所有覆写常规配置，都需要您的maaend配置内有对应任务**。例如，如您的配置内没有`自动采集`而启用了MAS的自动采集功能，MAS会跳过阶段并提示您。
 
@@ -110,7 +110,7 @@ AUTO-MAS 会按你的设定去开关 MaaEnd 里的任务。**你的 MaaEnd 里�
 
 ##### 自动采集选项
 
-![alt text](../img/script-guide/maaend/自动采集.png)
+![alt text](/docs/img/script-guide/maaend/自动采集.png)
 启用后，会额外添加一个位于日常任务之后的自动采集阶段。
 
 - `分散采集`: 每天采集一部分，3天轮换
@@ -118,7 +118,7 @@ AUTO-MAS 会按你的设定去开关 MaaEnd 里的任务。**你的 MaaEnd 里�
 
 ##### 送货配置
 
-![alt text](../img/script-guide/maaend/送货.png)
+![alt text](/docs/img/script-guide/maaend/送货.png)
 启用后会在日常任务之前添加送货阶段，注意如需要全自动送货，需要您在MaaEnd内手动配置。
 
 ##### 理智任务选项

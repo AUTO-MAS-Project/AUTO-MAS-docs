@@ -2,7 +2,7 @@
 
 ## 本地构建
 
-执行本地构建前，请先完成[环境配置](./environment.md)。
+执行本地构建前，请先完成[环境配置](/developer/getting-start/environment.md)。
 
 在仓库根目录执行以下命令：
 
@@ -23,7 +23,7 @@ vp run build
 | 普通验证包   | 验证 PR 或指定分支的代码        | 包含本次构建的前端与 Electron，包内 `repo/` 预置同一提交的后端代码；Runtime 需另行准备。                                                                             |
 | Alpha 测试包 | 在 `dev` 手动运行并勾选 `alpha` | 附带校验过的 Runtime，启动时从 `dev` 准备后端。桌面端版本号为 `vX.Y.Z-alpha.<运行编号>`，包内 `build-source.json` 会记录前端提交、后端分支、Runtime 版本和 SHA-256。 |
 
-如果改动涉及 Electron 或打包配置，建议优先下载对应提交的验证包实测。其他 PR 验证方式可参考[测试与验证](./testing.md)和[主仓 CI 检查说明][ci-skill]。
+如果改动涉及 Electron 或打包配置，建议优先下载对应提交的验证包实测。其他 PR 验证方式可参考[测试与验证](/developer/getting-start/testing.md)和[主仓 CI 检查说明][ci-skill]。
 
 ## 维护者发版
 
@@ -31,7 +31,7 @@ vp run build
 
 ### 1. 准备并审核发版 PR
 
-日常改动按[版本记录](./development-specifications.md#版本记录)提交更新日志碎片。[更新日志入账][absorb-changelog]工作流每天北京时间 23:30 会汇总 `dev` 上已合并的碎片，其余待入账碎片会在「准备发版」时统一处理，版本号与版本文件也在发版 PR 中一并更新。
+日常改动按[版本记录](/developer/getting-start/development-specifications.md#版本记录)提交更新日志碎片。[更新日志入账][absorb-changelog]工作流每天北京时间 23:30 会汇总 `dev` 上已合并的碎片，其余待入账碎片会在「准备发版」时统一处理，版本号与版本文件也在发版 PR 中一并更新。
 
 在 GitHub Actions 中从 `dev` 或目标发布线最新正式版对应的 `release/<版本>` 分支触发[准备发版][prepare-release]后，工作流会根据可达 tag 计算版本号、汇总剩余碎片、同步版本文件，并自动创建 `Release <版本>` PR。
 
