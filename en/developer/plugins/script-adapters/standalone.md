@@ -107,11 +107,11 @@ class Plugin(ScriptAdapterPlugin):
 | `expander_class` | The executor, extending `UserExpander` |
 | `plan_type` | The plan table config class; omit it if you do not use plan tables. If set, `user_type.info` must have `plan_id` |
 | `supported_modes` | The supported run modes; cannot be empty. When omitted, auto proxy, view, and config are all supported by default |
-| `expect_builder` | Resolves the emulator expectation (`EmulatorExpect`) from the managed config. The host currently only checks that it is callable; nothing reads it yet |
+| `supports_mod_avd` | Whether the adapter has verified support for ModAVD; defaults to false |
 | `prefetch_check` | Pre-run prefetch declaration: an async function that takes the managed config and returns a list of `DownloadRequest`; an empty list means nothing to download |
 | `activity_game` | The game identifier used for the home page activity display and activity reminders |
 
-A plugin declares only one managed type.
+A plugin declares only one managed type. Game selection, visibility and constraints come from the configuration fields. Each configuration exposes a read-only `game.expect` virtual field for device preparation. L2 and L3 pass `DeviceHandle | None` through constructors; account `"@parent"` borrows the same parent handle and `"-"` selects no device. Config and view tasks always receive `None`.
 
 ### Config Classes
 

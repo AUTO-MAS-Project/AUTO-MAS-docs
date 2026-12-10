@@ -109,13 +109,13 @@ The full execution chain has four levels. L1 accepts the task and starts L2, whi
 
 ### L2 Dispatch Managed Scripts and Manage Devices
 
-`ScriptExpander` in `app/task/script_expander.py` dispatches managed scripts in order, holds their locks, manages game sessions, and finalizes the overall run.
+`ScriptExpander` in `app/task/script_expander.py` dispatches managed scripts in order, holds their locks, owns its game subscriptions, and finalizes the overall run.
 
 1. **Start the run.** Run the queue's pre-run script if configured. Then visit managed scripts in runtime tree order, using the current weekday to evaluate any queue-item day restrictions.
 2. **Acquire the managed-script lock.** Check that the configuration is still the object selected at acceptance, then take an exclusive lock on the managed script itself. Resolve the configuration again on each retry. Mark the runtime node as failed if the configuration has been deleted or replaced.
 3. **Construct L3.** With the lock held, find the enabled plugin declaration for the configuration type, verify the mode, and construct the expander with the runtime node and locked configuration. The plugin provides a `ScriptTypeDecl` through `ScriptAdapterPlugin.decl`, using `script_type`, `user_type`, `expander_class`, and `supported_modes`.
-4. **Acquire the device and run L3.** The host acquires the game instance and device from the binding, then waits for L3. The specialized plugin can provide emulator requirements through `expect_builder`. The [game adapter plugin](../plugins/game-adapters.md) implements device control and restoration.
-5. **Finish the managed-script run.** Once L3 finishes cleanup, release the game session and then the managed-script lock. Device restoration failures affect the managed-script result, and information needed for a future restoration attempt is retained.
+4. **Acquire the device and run L3.** The host acquires the game instance and device from the binding, then waits for L3. The managed configuration provides emulator requirements through its read-only `game.expect` field. Pass the prepared handle as `device=` to L3; incomplete bindings pass `None`, and config/view modes do not subscribe. The [game adapter plugin](../plugins/game-adapters.md) implements device control and restoration.
+5. **Finish the managed-script run.** Once L3 finishes cleanup, release the subscriptions owned by L2 and then the managed-script lock. Device restoration failures affect the managed-script result, and information needed for a future restoration attempt is retained.
 6. **Finish the overall run.** After traversing the managed scripts, run the queue's post-run script if configured. During cleanup, archive execution history, hand off any applicable completion action, and publish the task completion event.
 
 ### L3 Prepare the Managed Script and Dispatch Accounts
@@ -123,9 +123,9 @@ The full execution chain has four levels. L1 accepts the task and starts L2, whi
 `UserExpander` in `app/task/user_expander.py` provides account dispatch. A specialized plugin imports it from `auto_mas_core` and subclasses `UserExpander[MyScriptEntry]` to implement shared preparation, account-worker construction, and managed-script cleanup.
 
 1. **Check and prepare the managed script.** Call the plugin's `check()` to verify prerequisites. A nonempty message ends this managed-script run. If the check passes, call `prepare()` to set up the environment or resources shared by the accounts.
-2. **Validate each account.** Resolve the account again in runtime tree order and take its cascading exclusive lock. Mark a deleted or replaced account as failed. Under the lock, read the latest configuration and check eligibility for the current mode. Skip accounts that are ineligible for automatic execution. Select the account's bound device when required.
-3. **Construct and run L4.** Call the plugin's `build_worker(user, config)`. The worker receives the current expander, the account runtime node, and the locked configuration. For the shared `default` configuration, `config` is `None` and L2's managed-script lock protects the session. _For example, the MAA plugin registers `MaaManager` as L3. It constructs the automatic, configuration, and view workers._
-4. **Release account resources.** Wait for L4 to execute and finish cleanup, then release any account-specific device reservation and the account lock before moving on.
+2. **Validate each account.** Resolve the account again in runtime tree order and take its cascading exclusive lock. Mark a deleted or replaced account as failed. Under the lock, read the latest configuration and check eligibility for the current mode. Skip accounts that are ineligible for automatic execution. For auto proxy, account `"-"` passes `None`, `"@parent"` borrows the exact parent handle, and a complete independent binding acquires a new subscription. Config/view modes always pass `None`.
+3. **Construct and run L4.** Call the plugin's `build_worker(user, config, *, device=None)`. The worker receives the current expander, the account runtime node, the locked configuration, and the prepared device handle. For the shared `default` configuration, `config` is `None` and L2's managed-script lock protects the session. _For example, the MAA plugin registers `MaaManager` as L3. It constructs the automatic, configuration, and view workers._
+4. **Release account resources.** Wait for L4 to execute and finish cleanup, then release the independent subscription owned by L3 and the account lock before moving on.
 5. **Complete managed-script cleanup.** Call the plugin's `finish()` to save and clean up shared state, such as restoring configuration used by several accounts. L2 still holds the managed-script lock.
 
 ### L4 Execute an Account in the Selected Mode

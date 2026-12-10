@@ -31,10 +31,8 @@ decl = ScriptTypeDecl(
     expander_class=<task expander class>,
     plan_type=<plan table configuration class or None>,
     supported_modes=<tuple of supported run modes>,
-    expect_builder=<emulator requirements builder or None>,
     prefetch_check=<async download prefetch check or None>,
     activity_game=<game ID for activity display and reminders or None>,
-    game_kinds=<tuple of compatible game target types>,
     supports_mod_avd=<whether ModAVD is supported>,
 )
 ```

@@ -103,68 +103,31 @@ class <游戏配置类>(<游戏配置基类>):
 
 插件的控制器负责读取这些字段，在设备启动、关闭或用户保存设置时执行相应操作。`devices` 集合默认使用 `ManagedEmulatorDevice`，插件应收窄为自己的受控模拟器设备配置类。
 
-### 字段触发重建 | rebuild
+### 字段触发重建
 
-部分重要字段变更时，设备控制器可能无法自动处理，必须重建。插件可以订阅游戏配置的字段变更信号，在影响驱动构造的配置变化时，通过调用当前控制器的 `rebuild()`，触发宿主的控制器重建流程，并自动刷新设备列表。设备列表刷新失败不会导致重建失败或配置回退。
+影响驱动构造的字段变更时，具体配置订阅自己的运行时字段信号，调用宿主重建入口。名称、用户基准等不影响构造的字段不必重建。
 
-由于连续修改多个字段时，字段修改信号是逐一发出的。若设备控制器需要多个字段同时更新后才能正确重建，前端需要将修改一次性收集并提交给后端，后端也应该等待配置字段全部更新完成后，再进行设备控制器重建；若设备控制器依赖单个字段就能完成重建，直接订阅信号并执行即可。
+```python
+@<游戏配置类>.connect(phase="runtime", group="info", field="<构造字段>")
+async def <字段变更接收函数>(sender, event) -> None:
+    from auto_mas_core.host.core import GameManager
 
-- **依赖单字段重建**
+    if event.value != event.old_value:
+        await GameManager.rebuild_control(sender)
+```
 
-  设备控制器依赖单个字段就能完成重建时，直接订阅信号并执行重建方法。
-
-  ```python
-  @<游戏配置类>.connect(phase="runtime", group="<配置分组>", field="<字段名>")
-  async def <字段变更接收函数>(sender, event) -> None:
-      await sender._control.rebuild()
-  ```
-
-- **依赖多字段重建**
-
-  若设备控制器需要多个字段同时更新后才能正确重建，利用[管理副作用](/developer/core/config#管理副作用)的 `on_commit()` 将重建推迟到本批字段更新结束后，并自行处理失败回退与登记去重。
-
-  ```python
-  from pydantic import PrivateAttr
-
-  from auto_mas_core import config_manager
-
-
-  class <游戏配置类>(<游戏配置基类>):
-      _rebuild_pending: bool = PrivateAttr(default=False)
-
-
-  @<游戏配置类>.connect(phase="runtime", group="<配置分组一>", field="<字段名一>")
-  @<游戏配置类>.connect(phase="runtime", group="<配置分组二>", field="<字段名二>")
-  async def <字段变更接收函数>(sender, event) -> None:
-      if sender._rebuild_pending:
-          return
-
-      old_config = sender.model_dump(
-        mode="python", context={"audience": "persist"}
-      )
-      sender._rebuild_pending = True
-
-      async def <提交后重建>() -> None:
-          try:
-              try:
-                  await sender._control.rebuild()
-              except Exception:
-                  async with config_manager.transaction():
-                      <使用 old_config 恢复本次修改的字段>
-                      await sender.commit()
-                  raise
-          finally:
-              sender._rebuild_pending = False
-
-      config_manager.on_rollback(
-        lambda: setattr(sender, '_rebuild_pending', False)
-      )
-      config_manager.on_commit(<提交后重建>)
-  ```
+重建检查游戏和设备占用，事务失败恢复旧控制器；新控制器的资源回滚由插件负责。耗时刷新及恢复在根事务提交、释放全局配置入口后进行，目标游戏保护至必要收尾完成。提交后外部刷新失败不能当作配置自动回退。
 
 ### 控制器创建信号 | game_control_created
 
-设备控制器刚初始化后，可能有一些异步操作需要执行。宿主新增或加载游戏配置时，会在游戏及其设备配置激活、控制器挂载后发送 `game_control_created` 信号。插件通过订阅该函数，完成需要来控制器初始化后执行的异步操作。_例如，调用 `refresh()` 刷新设备列表。_
+从 `auto_mas_core.adapters.game` 导入 `game_control_created`。宿主在新增、加载、重建和系统重载挂载控制器后发送，接收者签名为：
+
+```python
+async def <创建接收函数>(sender, *, control) -> None:
+    <捕获当前游戏配置、控制器及需要配对管理的资源>
+```
+
+插件在 `on_enable()` 连接，在停用、失败和退出时断开。可能在外层配置事务中收到信号：实际准备登记 `config_manager.on_commit()`，新资源的撤销登记 `on_rollback()`。替换成功后清旧对象、失败后清新对象。不要依赖配置集合接收者的执行顺序。
 
 ## 设备配置类
 
@@ -191,7 +154,7 @@ class <设备配置类>(<设备配置基类>):
 - `ui`：继承配置基类的界面提示，并补充只读虚拟字段。该分组不参与持久化。
   - `hints`：当前设备字段与操作的界面提示。
   - `usage`：设备当前占用用途，未被占用时返回 `None`。
-  - `recovery_pending`：读取控制器 `recovery_pending()` 的结果；已删除设备始终返回 `False`。
+  - `recovery_pending`：配置提供的待恢复状态。受控设备读取自己的恢复材料；已删除设备始终返回 `False`。
 - `info`：设备信息分组。
   - `index`：与设备 UUID 唯一绑定的只读字符串编号，基类默认值为 `""`。插件在初始配置中提供实际编号。
   - `tombstone`：隐藏的删除标记，默认值为 `False`，由设备集合的增删操作维护。
@@ -206,7 +169,7 @@ class <设备配置类>(<设备配置基类>):
     - `DeviceStatus.CREATING`：新建中。
     - `DeviceStatus.CREATE_FAILED`：新建失败。
     - `DeviceStatus.UNKNOWN`：未知状态。
-- `action`：设备操作分组，以下字段均为触发器。插件实现对应控制器方法，并通过控制器的 `capabilities` 声明实际提供的操作。
+- `action`：设备操作分组，以下字段均为触发器。插件实现控制器方法，通过配置字段定义与 UI 显隐表达实际提供的操作。
   - `open`：启动设备，默认绑定 `on_open()`，调用控制器的 `open()`。
   - `close`：关闭设备，默认绑定 `on_close()`，调用控制器的 `close()`。
   - `show`：显示窗口，默认绑定 `on_show()`，调用控制器的 `show()`。
@@ -248,14 +211,13 @@ from auto_mas_core.adapters.game import GameControl
 
 
 class <设备控制器类>(GameControl[<游戏配置类>, <设备配置类>]):
-    capabilities = (<支持的操作名称>,)
+    <实现通用操作方法>
 ```
 
-- `capabilities`：游戏与设备配置据此计算 `ui.hints`，管理页直接读取配置提示展示操作。基类默认值为 `("open", "close", "show", "hide")`。窗口最小化、最大化等操作按需加入。
 
 ### 生命周期
 
-宿主为每个游戏配置实例创建一个控制器，插件在控制器中持有操作设备所需的资源。创建后通过 `self.config` 访问当前游戏配置，配置变更触发的控制器替换见[字段触发重建](#字段触发重建-rebuild)。
+宿主为每个游戏配置实例创建一个控制器，插件在控制器中持有操作设备所需的资源。创建后通过 `self.config` 访问当前游戏配置，配置变更触发的控制器替换见[字段触发重建](#字段触发重建)。
 
 #### 创建控制器 | \_\_init\_\_
 
@@ -269,19 +231,20 @@ def __init__(self, config: <游戏配置类> | None = None) -> None:
 
 - `config`：宿主提供的游戏配置对象。父类保存对配置的引用并建立订阅记录，覆写时应调用父类构造方法。
 
-#### 清理控制器 | teardown
+#### 资源清理
 
-用户在游戏管理页删除游戏实例后，宿主调用该控制器的 `teardown()`。[字段触发重建](#字段触发重建-rebuild)也使用此方法释放控制器资源。基类仅提供空钩子，控制器持有需要清理的资源时，由插件自行实现。
+控制器基类不提供启动、退出或配置变化通知钩子。插件自己持有控制器资源并在各路径配对处理：
 
-```python
-async def teardown(self) -> None:
-    <结束当前控制器创建的观察任务>
-    <释放当前控制器持有的资源>
-```
+- 游戏集合 `remove`：捕获删除对象及资源，提交成功后释放，回滚保留。
+- 字段触发重建：事务撤回清新控制器，提交成功清旧控制器。
+- 插件 `on_disable()`、`on_fail_cleanup()`、`on_teardown()`：断开接收者并清理本插件控制器资源，覆盖未发生配置删除的退出路径。
+- 活跃外部作业先停止并等待真正退出；清理进程观察器不等于关闭用户游戏。
+
+插件内部可按自己的职责命名恢复和清理方法，这些方法不形成新的框架控制器协议。
 
 ### 刷新设备 | refresh
 
-用户刷新设备列表或任务调度申请设备订阅时，宿主调用 `refresh()`。基类仅提供空钩子，需要自行实现，将查询到的设备信息写入当前游戏实例的 `devices` 集合。
+用户刷新设备列表或插件恢复、重建流程需要发现设备时调用 `refresh()`。该方法是基类抽象接口，需要自行实现，将查询到的设备信息写入当前游戏实例的 `devices` 集合。设备订阅本身不以旧快照冒充厂商实时查询。
 
 ```python
 async def refresh(self) -> None:
@@ -293,7 +256,7 @@ async def refresh(self) -> None:
 
 控制器基类提供申请订阅、取消订阅和查询占用的方法，可以直接使用，无需自行实现。插件通过准备和恢复钩子补充具体的设备处理，调用顺序见[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)。
 
-宿主订阅设备时，基类在首次订阅后调用准备钩子。同一票据重复订阅会增加引用计数，最后一次退订时才调用恢复钩子。宿主退出游戏订阅时，基类也会释放该票据仍持有的全部设备订阅。
+基类取得本次设备资格后调用准备钩子，退订时调用恢复钩子。同一订阅者独立重复申请互斥资源会被拒绝；借用同一设备应直接传句柄。宿主退出游戏订阅时，也会释放该票据名下剩余设备订阅。
 
 #### 订阅设备 | subscribe_device
 
@@ -308,15 +271,15 @@ async def refresh(self) -> None:
 )
 ```
 
-- `ticket=`：宿主订阅游戏时取得的票据。同一票据可以重复订阅同一设备，每次返回一个句柄并增加引用计数。用户操作的 `TRIGGER_TICKET` 无法用于订阅。
-- `expect=`：传给准备钩子的任务要求，默认值为 `None`。同一票据重复订阅时，基类沿用首次订阅的准备结果。
-- `<设备操作句柄>`：持有本次订阅的设备 UID 和票据，提供 `open()`、`close()`、`show()`、`hide()`、`minimize()`、`maximize()` 和 `release()` 方法。设备操作会自动转交给控制器，并带上当前设备 UID 和票据。
+- `ticket=`：本次 `GameManager.subscribe(..., subscriber_id=...)` 返回的票据。必须已登记订阅者身份 UUID；任务场景使用任务信息树根 UUID，其他业务使用自身稳定身份。配置锁票据或 `TRIGGER_TICKET` 不能代替游戏订阅票据。
+- `expect=`：传给本次准备钩子的任务要求，默认值为 `None`。继承已有句柄不重新提交期望。
+- `<设备操作句柄>`：持有控制器、设备 UID 和票据的薄封装，直接调用方法即可操作。完整转发范围见[设备句柄](/developer/plugins/script-adapters/implementation.md#设备句柄)。释放权归本次申请层。
 
-**订阅失败**：设备已被其他票据占用或正在退订时，基类抛出 `DeviceSubscribeError`，异常的 `usage` 提供占用用途。方法本身直接报告失败，由宿主处理等待。
+**等待与失败**：设备被其他订阅者占用时进入统一资源队列；同一订阅者重复互斥申请或等待环立即抛 `DeviceSubscribeError`。错误的 `reason` 和消息保留实际原因，调用层据此记录失败；取消沿原取消链传播。见[订阅冲突](/developer/plugins/game-adapters/framework.md#订阅冲突)。
 
 #### 准备设备环境 | \_on_device_subscribed
 
-宿主首次为当前票据取得设备使用资格时，控制器基类调用此钩子，执行[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)中的“准备设备环境”。基类仅提供空钩子，需要申请外部资源或临时修改设备设置时，由插件自行实现。
+宿主取得本次设备使用资格时，控制器基类调用此钩子，执行[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)中的“准备设备环境”。基类仅提供空钩子，需要申请外部资源或临时修改设备设置时，由插件自行实现。
 
 ```python
 async def _on_device_subscribed(self, device_uid: UUID, expect: object | None) -> None:
@@ -330,9 +293,9 @@ async def _on_device_subscribed(self, device_uid: UUID, expect: object | None) -
 
 #### 退订设备 | unsubscribe_device
 
-宿主在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订设备实例”步骤释放设备操作句柄，句柄通过此方法归还一次订阅引用。可以直接使用，无需自行实现。
+宿主在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订设备实例”步骤释放设备操作句柄，句柄通过此方法归还本次设备资格。可以直接使用，无需自行实现。
 
-以下两种方法等价，设备操作句柄仅能取消订阅一次，请勿重复调用。
+以下两种方法等价。`handle.release()` 重复调用没有副作用；借用父句柄的任务不调用释放。
 
 ```python
 await <设备控制器>.unsubscribe_device(<设备操作句柄>)
@@ -341,7 +304,7 @@ await <设备操作句柄>.release()
 
 #### 恢复设备环境 | \_on_device_unsubscribed
 
-在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订设备实例”步骤，最后一次退订触发此钩子。准备设备环境中途失败时，基类也会尝试调用此钩子。基类仅提供空钩子，需要此能力时，由插件按实际取得的资源和已保存的备份自行实现。
+在[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)的“退订设备实例”步骤，本次退订触发此钩子。准备设备环境中途失败时，基类也会尝试调用此钩子。基类仅提供空钩子，需要此能力时，由插件按实际取得的资源和已保存的备份自行实现。
 
 ```python
 async def _on_device_unsubscribed(self, device_uid: UUID) -> None:
@@ -363,7 +326,7 @@ await <设备控制器>.unsubscribe_all(<游戏订阅票据>)
 
 #### 查询占用用途 | device_usage
 
-宿主通过此方法查询[使用资格与引用计数](/developer/plugins/game-adapters/framework.md#使用资格与引用计数)中的占用登记，用于展示设备当前占用用途和等待原因。设备被订阅时返回首次订阅传入的 `usage`，设备空闲时返回 `None`。可以直接使用，无需自行实现。
+宿主通过此方法只读查询占用登记，用于展示设备当前占用用途和等待原因。设备被订阅时返回本次订阅传入的 `usage`，空闲时返回 `None`。可以直接使用，无需自行实现，不会等待或申请资源。
 
 ```python
 <占用用途或 None> = <设备控制器>.device_usage(<设备实例 UID>)
@@ -393,26 +356,7 @@ async def <操作方法名>(
 
 ### 中断后的恢复
 
-插件通过以下方法实现[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)，在程序重新启动后继续处理上次未完成的设备恢复，并向管理页报告待恢复设备。
-
-#### 启动恢复 | startup
-
-宿主启动时，在游戏配置激活后逐个调用已登记游戏实例的 `startup()`。插件在这里完成[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)中的“检查遗留状态”和“尝试恢复”。基类仅提供空钩子，需要此能力时由插件自行实现。
-
-```python
-async def startup(self) -> None:
-    <查找本游戏实例中仍有恢复材料的设备>
-    <尝试恢复设备，成功后清除对应的恢复材料>
-```
-
-#### 待恢复状态 | recovery_pending
-
-游戏管理页通过设备配置的 `ui.recovery_pending` 读取此方法的返回值，对应[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)中的“展示待恢复设备”。已有基类实现，可以扩展能力。基类默认返回 `False`，插件需要报告待恢复状态时，根据设备保留的恢复材料扩展。
-
-```python
-def recovery_pending(self, uid: UUID) -> bool:
-    return <该设备是否仍需恢复>
-```
+通过[控制器创建信号](#控制器创建信号-game-control-created)和插件生命周期接入恢复。恢复材料保存在实际配置中，成功恢复后正常提交；受控设备的 `ui.recovery_pending` 由备份字段计算。虚拟字段只读查询，不执行外部命令。细节见[中断后的恢复](/developer/plugins/game-adapters/framework.md#中断后的恢复)。
 
 ### 操作串行
 
@@ -467,14 +411,18 @@ def maintenance_snapshot(self) -> dict:
     return <与管理页约定的维护信息字典>
 ```
 
-#### 通知状态更新 | runtime_changed
+#### 通知运行时状态
 
-插件在维护状态等控制器运行信息变化后调用此方法，让宿主重新读取配置中的虚拟字段并更新界面，完成[组件检查与版本更新](/developer/plugins/game-adapters/framework.md#组件检查与版本更新)中的状态通知。可以直接使用，无需自行实现。
+维护进度、普通字典和操作锁不是配置字段，变化后使用已有运行时提交通知，不增加重复持久字段。
 
 ```python
+from auto_mas_core import config_manager
+
 <更新控制器保存的运行信息>
-<设备控制器>.runtime_changed()
+config_manager.runtime_committed(self.config)
 ```
+
+备份、用户基准等真实配置字段仍用正常 `commit()`。操作串行通过 `operation_scope()` 自动通知其范围内的忙闲变化。
 
 ### 广告拦截 | set_block_ad
 
@@ -487,19 +435,17 @@ async def set_block_ad(self, enabled: bool) -> None:
 
 ## 模拟器控制器类
 
-模拟器控制器继承 `EmulatorControl`，沿用前文的控制器生命周期、订阅和运行管理方法，并补充模拟器操作、连接信息和实例设置能力。
+普通模拟器控制器继承 `EmulatorControl`，保留通用游戏操作和原稿模拟器操作。类型身份统一使用插件登记的 `game_type_key`，不额外声明控制器品牌标记；操作显隐由配置定义提供。
 
 ```python
 from auto_mas_core.adapters.game import EmulatorControl
 
 
 class <模拟器控制器类>(EmulatorControl[<游戏配置类>, <设备配置类>]):
-    kind = "<模拟器类型标识>"
-    capabilities = (<支持的操作名称>,)
+    <实现模拟器操作方法>
 ```
 
-- `kind`：标识具体模拟器，基类默认值为 `"general"`。宿主据此校验托管适配是否支持该模拟器。
-- `capabilities`：除窗口操作外，还可声明 `create_instance`、`open_store`、`delete_instance`、`install_app`、`settings`、`stable_mode`，宿主据此提供相应入口。
+实时设备查询、原生编号映射、安装目录推导、ADB 服务准备、预览和批量厂商命令等功能归对应模拟器专项；配置已有值直接读取。框架不再为这些专项功能声明通用占位方法。
 
 ### 设备与应用操作
 
@@ -528,16 +474,9 @@ async def <操作方法名>(
 
 使用受控模拟器配置时，插件可在 `open()` 中接入[强制清理](/developer/plugins/game-adapters/framework.md#强制清理)的“启动前清理”。
 
-### 关闭全部设备 | close_all
+### 关闭多个设备
 
-宿主执行需要关闭模拟器的电源动作前调用此方法。已有基类实现，可以扩展能力。基类先刷新设备列表，再逐台调用 `close()`；刷新失败时继续处理已登记设备，单台关闭失败时记录错误并继续处理其他设备。
-
-```python
-async def close_all(self) -> None:
-    <通过模拟器批量入口关闭当前游戏实例下的设备并处理各设备的关闭结果>
-```
-
-使用受控模拟器配置时，各设备的关闭流程可以接入[强制清理](/developer/plugins/game-adapters/framework.md#强制清理)的“关闭时清理”。
+宿主电源流程使用通用设备关闭接口。品牌提供的批量命令留在品牌插件内部，不作为普通模拟器基类方法。
 
 ### 多开管理
 
@@ -565,94 +504,19 @@ async def delete_instance(self, device_uid: UUID, *, ticket: LockTicket) -> None
     await self.config.devices.commit()
 ```
 
-### 设备信息
+## 受控模拟器控制器类
 
-宿主和托管任务通过以下方法读取运行状态、进程信息，以及设备所属的模拟器类型和程序路径。
-
-#### 查询设备信息 | device_info
-
-托管任务查询设备状态和连接信息时调用此方法。插件返回指定设备的实际信息，供任务判断设备是否就绪或进程是否退出。基类仅提供空钩子，需要此能力时自行实现。
+采用受控类型时，配置使用 `ManagedEmulatorEntry`、`ManagedEmulatorDevice`，控制器继承 `ManagedEmulatorControl`。设置读写和稳定规则由品牌实现；保存及采集基准可以直接复用受控层公共实现。普通模拟器不承担以下五项方法。
 
 ```python
-async def device_info(self, uid: UUID) -> DeviceInfo:
-    return DeviceInfo(
-        title="<设备名称>",
-        status=<设备运行状态>,
-        adb_address="<ADB 地址>",
-        process_id=<设备进程号或 None>,
-        process_started_at=<进程启动时间或 None>,
-        app_launch="<启动应用的结果>",
-        headless=<是否无窗口运行或 None>,
-        creation_error="<新建失败原因>",
-    )
+from auto_mas_core.devices import ManagedEmulatorControl
+
+
+class <受控控制器类>(ManagedEmulatorControl[<游戏配置类>, <设备配置类>]):
+    <实现 read_settings、write_settings 和 apply_stable_mode>
 ```
 
-- `status`：实际查询到的 `DeviceStatus`。
-- `process_id` 和 `process_started_at`：进程身份和 Unix 启动时间，帮助调用方识别原进程是否仍在运行。
-- `app_launch`：最近一次带包名启动应用的结果，未启动应用时使用空字符串。
-- `creation_error`：设备处于 `DeviceStatus.CREATE_FAILED` 时填写新建失败原因，其余情况使用空字符串。
-
-#### 批量查询状态 | overview_statuses
-
-调用方需要按原生编号查询设备状态时，可以使用此方法。已有基类实现，可以扩展能力。基类直接读取设备配置中的 `info.index` 和 `info.status`，插件需要即时查询时可扩展为读取模拟器的实际状态。
-
-```python
-async def overview_statuses(self) -> dict[str, DeviceStatus]:
-    return <原生设备编号字符串到运行状态的映射>
-```
-
-#### 解析设备归属 | resolve_device
-
-托管任务需要设备所属的模拟器类型、管理程序路径和原生多开编号时调用此方法。基类仅提供空钩子，需要此能力时自行实现。
-
-```python
-def resolve_device(self, uid: UUID) -> DeviceRef:
-    return DeviceRef(
-        emulator_type="<模拟器类型>",
-        manager_path="<模拟器管理程序路径>",
-        native_index="<原生多开序号>",
-    )
-```
-
-#### 提供安装目录 | installation_root
-
-调用方需要设备所属模拟器的安装目录时调用此方法。已有基类实现，可以扩展能力。基类使用 `resolve_device(uid).manager_path` 的父目录，插件需要其他目录规则时可扩展。
-
-```python
-def installation_root(self, uid: UUID) -> Path:
-    return <该设备所属模拟器的安装目录>
-```
-
-### ADB 与进程环境
-
-托管任务启动脚本或操作 Android 设备时，通过以下方法取得模拟器提供的 ADB 路径、连接信息、调用器和环境变量。
-
-#### 提供 ADB 路径 | get_adb_path
-
-托管任务需要模拟器自带的 ADB 程序时调用此方法。已有基类实现，可以扩展能力。基类默认返回 `None`，模拟器自带 ADB 时，插件可扩展为返回对应路径。
-
-```python
-def get_adb_path(self) -> Path | None:
-    return <ADB 可执行文件路径或 None>
-```
-
-#### 提供连接信息与进程环境
-
-托管任务通过以下方法取得指定设备的 ADB 连接信息、调用器和进程环境。已有基类实现，可以扩展能力，默认均返回 `None`。
-
-```python
-async def <方法名>(self, uid: UUID) -> <返回值类型> | None:
-    return <指定设备的返回结果或 None>
-```
-
-- `<方法名>`：按需要扩展以下方法。
-  - `adb_info`：提供模拟器专用的 ADB 服务和设备端口信息。
-  - `host_adb`：提供绑定指定设备的异步 ADB 调用器。
-  - `process_env`：提供启动与指定设备关联的进程时所需的额外环境变量。
-- `<返回值类型>`：根据方法填写对应类型。
-  - `adb_info`：插件定义的连接信息类型，需要提供 `adb_exe`、`adb_server_port` 和 `ports.console` 属性，分别表示 ADB 程序路径字符串、ADB 服务端口和设备控制台端口。
-  - `host_adb`：插件定义的调用器类型，需要提供异步 `__call__(*args, timeout=20.0)`，返回退出码和输出文本，以及异步 `screencap_png(timeout=30.0)`，返回截图的 PNG 字节。
-  - `process_env`：`dict[str, str]`，以环境变量名为键、对应值为值。
+实际设备设置、`info.baselines` 用户基准和 `session.backup` 临时恢复材料分别管理。配置事务不会自动撤销已写入的外部文件，品牌仍需保留原有冲突检测与分阶段错误反馈。
 
 ### 实例设置
 
@@ -660,7 +524,7 @@ async def <方法名>(self, uid: UUID) -> <返回值类型> | None:
 
 #### 读取实例设置 | read_settings
 
-用户查看实例设置时，宿主调用此方法取得当前设置及其读取状态。基类仅提供空钩子，提供 `settings` 能力时需要自行实现。
+用户查看实例设置时，宿主调用此方法取得当前设置及其读取状态。受控基类声明抽象方法，需要品牌实现。
 
 ```python
 async def read_settings(self, uid: UUID) -> InstanceSettings:
@@ -675,7 +539,7 @@ async def read_settings(self, uid: UUID) -> InstanceSettings:
 
 #### 写入实例设置 | write_settings
 
-插件可通过此方法组织带票据校验的设置写入，供保存设置等流程复用。基类仅提供空钩子，需要此入口时自行实现。
+插件可通过此方法组织带票据校验的设置写入，供保存设置等流程复用。受控基类声明抽象方法，需要品牌实现。
 
 ```python
 async def write_settings(
@@ -716,7 +580,7 @@ async def save_settings(
 
 #### 采集配置基准 | capture_baseline
 
-用户请求将设备当前设置保存为基准时，宿主调用此方法，供[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)的“应用基准设置”步骤后续使用。基类仅提供空钩子，需要配置守卫时自行实现。
+用户请求将设备当前设置保存为基准时，宿主调用此方法，供[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)的“应用基准设置”步骤后续使用。受控层公共实现校验票据，读取当前设置，仅采集 `state == "saved"` 且有值的项目，提交到该设备的用户基准并返回。
 
 ```python
 async def capture_baseline(
@@ -731,7 +595,7 @@ async def capture_baseline(
 
 #### 应用稳定模式 | apply_stable_mode
 
-用户请求应用稳定模式时，宿主调用此方法，执行[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)中的“应用稳定设置”。基类仅提供空钩子，提供 `stable_mode` 能力时需要自行实现。
+用户请求应用稳定模式时，宿主调用此方法，执行[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)中的“应用稳定设置”。受控层声明抽象方法，需要品牌实现。ModAVD 的该入口明确为空：校验票据后返回空列表，不执行任何设置修改。
 
 ```python
 async def apply_stable_mode(self, uid: UUID, *, ticket: LockTicket) -> list[str]:
@@ -740,53 +604,9 @@ async def apply_stable_mode(self, uid: UUID, *, ticket: LockTicket) -> list[str]
     return <本次调整项的说明列表>
 ```
 
-### 画面预览
+### 品牌专有功能
 
-插件可以提供指定设备的单帧画面，并根据设备或模拟器版本报告是否支持预览。
-
-#### 判断预览支持 | supports_preview
-
-已有基类实现，可以扩展能力。基类根据插件是否实现 `preview_frame()` 判断预览能力，插件可扩展为检查指定设备或模拟器版本。
-
-```python
-def supports_preview(self, uid: UUID) -> bool:
-    return <指定设备是否支持画面预览>
-```
-
-#### 读取预览画面 | preview_frame
-
-调用方读取指定设备的单帧画面时调用此方法。基类仅提供空钩子，需要预览能力时自行实现。
-
-```python
-async def preview_frame(self, uid: UUID) -> Image.Image:
-    <采集指定设备的一帧画面>
-    <释放本次采集使用的资源>
-    return <独立的 RGB 图像对象>
-```
-
-### MaaFW ADB 扩展
-
-MaaFW 托管适配通过以下方法获取当前设备的 ADB 扩展设置，并判断模拟器版本是否支持。
-
-#### 提供 MaaFW ADB 扩展 | maafw_adb_extra
-
-MaaFW 托管适配准备设备连接参数时调用此方法。基类仅提供空钩子，需要此能力时自行实现。
-
-```python
-async def maafw_adb_extra(self, uid: UUID) -> dict[str, object]:
-    return <当前设备的 MaaFW ADB 扩展设置>
-```
-
-返回字典的字段需要符合 MaaFW 对应的 ADB 扩展设置契约。
-
-#### 判断 ADB 扩展版本支持 | supports_maafw_adb_extra_version
-
-MaaFW 托管适配判断当前模拟器版本是否支持 ADB 扩展时调用此方法。已有基类实现，可以扩展能力，默认返回 `None`。
-
-```python
-def supports_maafw_adb_extra_version(self, version: str | None) -> bool | None:
-    return <当前版本是否支持该扩展或 None>
-```
+预览、设备信息实时查询、ModAVD ADB 扩展及其版本判断等由品牌插件自己的方法提供。调用专项功能时按该插件的实际契约传参，不依靠基类存在性或覆写探测推断能力。兼容入口标注“即将移除”，保持原方法效果，迁移到配置字段或专项实现。
 
 ## 模拟器任务期望
 

@@ -72,17 +72,9 @@ PLUGIN = <插件类>
     - `TaskMode.SCRIPT_CONFIG`：编辑脚本配置。
     - `TaskMode.SCRIPT_VIEW`：只读查看脚本配置。
 
-  - `supports_game_binding`：可选，声明是否接入宿主游戏管理，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
-  - `supports_account_game_override`：可选，声明是否允许账号覆盖托管的游戏绑定，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
-  - `game_binding_enabled`：可选，根据当前托管配置判断是否启用游戏绑定，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
-  - `game_kinds`：可选，声明支持的游戏类别，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
-  - `game_kind`：可选，根据当前托管配置判断游戏类别，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
   - `supports_mod_avd`：可选，声明是否支持 ModAVD，见[游戏与设备](/developer/plugins/script-adapters/capabilities.md#游戏与设备)。
-  - `expect_builder`：可选，提供模拟器任务期望，见[模拟器期望](/developer/plugins/script-adapters/capabilities.md#模拟器期望)。
   - `prefetch_check`：可选，提供运行所需的文件需求，见[资源预下载](/developer/plugins/script-adapters/capabilities.md#资源预下载)。
   - `restore_pools`：可选，登记配置归档与恢复目标，见[配置恢复](/developer/plugins/script-adapters/capabilities.md#配置恢复)。
-  - `maintenance_expander`：可选，提供维护任务的 L3，见[维护任务](/developer/plugins/script-adapters/capabilities.md#维护任务)。
-  - `maintenance_default_user_name`：可选，指定托管级维护任务的运行节点名称，见[维护任务](/developer/plugins/script-adapters/capabilities.md#维护任务)。
   - `desktop_session_check`：可选，检查当前配置是否支持桌面分身，见[桌面分身](/developer/plugins/script-adapters/capabilities.md#桌面分身)。
   - `first_account_mode`：可选，指定首次创建账号的方式，见[账号创建](/developer/plugins/script-adapters/capabilities.md#账号创建)。
   - `new_user_defaults`：可选，提供账号初始配置，见[账号创建](/developer/plugins/script-adapters/capabilities.md#账号创建)。
