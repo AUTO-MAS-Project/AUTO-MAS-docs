@@ -47,9 +47,9 @@ With `Embedded.FollowSource` enabled, the script uses a private `dev:<view>` cha
 
 For supported source layouts, the importer flattens `assets/` into the view root and maps the first Python Agent entry point with `flattened_entry_path()`. For example, `./../agent/main.py` can resolve to the view's `agent/main.py`. The editor also validates the selected directory separately, so check which directory contains `interface.json` or `interface.jsonc`.
 
-[panel]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/panel_api.py#L209-L346
-[files]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/embedded_project.py#L19-L48
-[rules]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/projection.py#L211-L252
-[groups]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/payloads.py#L196-L216
-[clone]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/embedded_project.py#L2023-L2057
-[owners]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/owners.py#L510-L542
+[panel]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/panel_api.py#L209-L346
+[files]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/embedded_project.py#L19-L48
+[rules]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/projection.py#L211-L252
+[groups]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/payloads.py#L196-L216
+[clone]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/embedded_project.py#L2023-L2057
+[owners]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/owners.py#L510-L542

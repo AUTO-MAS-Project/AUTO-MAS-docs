@@ -106,14 +106,14 @@ Content-Type: application/json
 - 记录保存在后端进程内，下次手动更新、插件停用或后端退出后清除。专项编辑页的服务操作没有自动接入上述回放记录。环境准备的 HTTP 响应带有阶段日志，服务调用方通过各自作业的 `poll` 取事件，均不依赖专用 WebSocket。
 - 手动 HTTP 更新没有用户停止按钮。关闭请求只结束等待。宿主关闭后台任务组时，插件给正在进行的文件事务设置停止令牌，等其停写后再释放预约。取消、断线和重载行为可参阅[进度回归测试][tests]。
 
-[panel]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/panel_api.py#L308-L347
-[session]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/project_session.py#L1147-L1255
-[views]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/view_update.py#L476-L531
-[range]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/range_delta.py#L94-L158
-[credentials]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/update_credentials.py#L92-L137
-[job]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/api/update_job.py#L225-L333
-[http]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-project-update/src/maafw_project_update/api/routes.py#L340-L385
-[tests]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/tests/test_project_progress.py
+[panel]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/panel_api.py#L308-L347
+[session]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/project_session.py#L1147-L1255
+[views]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/view_update.py#L476-L531
+[range]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/range_delta.py#L94-L158
+[credentials]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/update_credentials.py#L92-L137
+[job]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/api/update_job.py#L225-L333
+[http]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/api/routes.py#L340-L385
+[tests]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/tests/test_project_progress.py
 [659]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/659
 [810]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/810
 [901]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/901

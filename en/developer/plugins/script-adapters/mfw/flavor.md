@@ -19,7 +19,7 @@ Three identifiers matter when arranging tasks.
 - `name` identifies the task in the project. Period records and per-task time limits use this name.
 - An instance ID distinguishes multiple copies of the same task in a queue. The first instance normally uses the task name. Further copies carry a suffix. Keep selection, options and scheduled days tied to the instance.
 
-This example uses only the [interface models and helpers](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-interface/src/maafw_interface/interface/models.py#L750-L783). Keep `second` when setting options for the second copy. Resolve the name when looking up project rules.
+This example uses only the [interface models and helpers](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/interface/models.py#L750-L783). Keep `second` when setting options for the second copy. Resolve the name when looking up project rules.
 
 ```python
 from maafw_interface.interface.models import (
@@ -43,7 +43,7 @@ assert resolve_task_instance_name(second, {name}) == name
 
 ## Generic MFW
 
-The [account execution path](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/account_run.py#L1000-L1054) inspects the snapshot for tasks and options invalidated by a project update. It then builds the plan from the controller, resource, preset and eligible instances. It applies `EMPTY_PLAN_RULES`. Account switching in M9A and event scheduling in MSS belong to their respective adapters.
+The [account execution path](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/account_run.py#L1000-L1054) inspects the snapshot for tasks and options invalidated by a project update. It then builds the plan from the controller, resource, preset and eligible instances. It applies `EMPTY_PLAN_RULES`. Account switching in M9A and event scheduling in MSS belong to their respective adapters.
 
 The local day of the week determines eligibility when the adapter first builds the plan. Period completion records use UTC+4. A retry applies period filters to the original base plan. Crossing midnight during a retry does not change the original selection of scheduled days. See [Execution](./run.md) for device handling and execution.
 
@@ -51,13 +51,13 @@ The local day of the week determines eligibility when the adapter first builds t
 
 ### Project identity and managed tasks
 
-The [project matcher](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/rules.py#L108-L136) accepts any one of these case-insensitive matches.
+The [project matcher](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/rules.py#L108-L136) accepts any one of these case-insensitive matches.
 
 - `mirrorchyan_rid` equals `M9A`.
 - `github` points to `MAA1999/M9A`.
 - `name` equals `m9a`.
 
-[managed.py](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/managed.py#L56-L82) identifies three managed tasks by `entry`. At runtime, [arrange_m9a_queue](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/arrange.py#L44-L139) removes these tasks and their options from the current selection. If other tasks remain, it inserts the managed operations supported by the project.
+[managed.py](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/managed.py#L56-L82) identifies three managed tasks by `entry`. At runtime, [arrange_m9a_queue](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/arrange.py#L44-L139) removes these tasks and their options from the current selection. If other tasks remain, it inserts the managed operations supported by the project.
 
 | Entry | Position | When it is inserted |
 |---|---|---|
@@ -69,7 +69,7 @@ A queue containing only managed tasks will not start the game just to close it. 
 
 ### Saving an existing queue with account switches
 
-The [save path](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/config_hooks.py#L41-L135) and execution path share the switching criteria. A switch counts when it is selected and its target account is nonempty. Count instances even when their text is identical.
+The [save path](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/config_hooks.py#L41-L135) and execution path share the switching criteria. A switch counts when it is selected and its target account is nonempty. Count instances even when their text is identical.
 
 | Effective switches | When saving | When running |
 |---|---|---|
@@ -80,13 +80,13 @@ The [save path](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5
 
 ### Login, client updates and failures
 
-`Run.LoginMode` defaults to `Project`. With `Mas`, the [Bilibili login path](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/login.py#L835-L900) requires ADB, the Bilibili resource, the corresponding client `com.shenlan.m.reverse1999.bilibili` and the full nickname in `Info.Id`. The adapter matches and rechecks the nickname in login history. It does not verify the game UID. Automatic handling of the privacy prompt and the “正常进入” prompt requires the global `IfAgreeBilibili` setting. Ambiguous matches must not trigger a tap.
+`Run.LoginMode` defaults to `Project`. With `Mas`, the [Bilibili login path](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/login.py#L835-L900) requires ADB, the Bilibili resource, the corresponding client `com.shenlan.m.reverse1999.bilibili` and the full nickname in `Info.Id`. The adapter matches and rechecks the nickname in login history. It does not verify the game UID. Automatic handling of the privacy prompt and the “正常进入” prompt requires the global `IfAgreeBilibili` setting. Ambiguous matches must not trigger a tap.
 
 For nickname matching, the adapter keeps only Han characters, ASCII letters and digits on both sides, then compares the full strings case-sensitively. After selecting an account, the adapter returns `M9AStartupTask`. The account executor checks that the first entry is the public `StartUp` operation and passes the remaining login deadline to the runner. Login counts as successful only after that task finishes. In an ordinary plan, switching failure ends the attempt and a failure to close the game is nonfatal. The special first-task check applies during the login handoff.
 
-`Run.GameUpdateMode` controls [official game client updates](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/game_update.py#L147-L302) separately from [MFW project updates](./update.md). The default is `Off`. `Check` asks for a manual update when necessary. Only `AutoInstall` downloads and installs the package. The check applies to the official resource and `com.shenlan.m.reverse1999`. Download and installation each have a 60-minute limit. If the installed `versionCode` exceeds the official package’s value, the adapter skips that update, suggests checking the original installation channel and continues the run.
+`Run.GameUpdateMode` controls [official game client updates](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/game_update.py#L147-L302) separately from [MFW project updates](./update.md). The default is `Off`. `Check` asks for a manual update when necessary. Only `AutoInstall` downloads and installs the package. The check applies to the official resource and `com.shenlan.m.reverse1999`. Download and installation each have a 60-minute limit. If the installed `versionCode` exceeds the official package’s value, the adapter skips that update, suggests checking the original installation channel and continues the run.
 
-Keep the following [M9A rules](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/a5dd82acef591dd8580e57ffa39ecbf3869c859a/src/m9a_adapter/rules.py#L45-L114) when reusing generic functionality.
+Keep the following [M9A rules](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/rules.py#L45-L114) when reusing generic functionality.
 
 - Five minigames require manual navigation and are unavailable for unattended selection. Their entries are `8bit`, `CritterCrash`, `MusesBoxStartParty`, `PreStormProtocolStart` and `CompleteInduction`.
 - An empty “兑换码” field under “自定义兑换码” must not fall back to the literal placeholder “占位”. Other inputs retain the interface defaults.
@@ -96,9 +96,9 @@ Keep the following [M9A rules](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-
 
 ### Project identity and plan tables
 
-The [project matcher](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/8db723b6f6ce9a25d0861887311e6fa475566f60/src/mss_adapter/rules.py#L49-L121) accepts `SSAH` as the `mirrorchyan_rid`. It also accepts a project or GitHub repository name equal to `MaaStellaSora` or beginning with `MaaStellaSora-`. This includes `MaaStellaSora-Personal`. It excludes `MaaStellaSoraX` and a GitHub organization URL without a repository. Sharing the adapter leaves the projects’ update sources separate.
+The [project matcher](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/rules.py#L49-L121) accepts `SSAH` as the `mirrorchyan_rid`. It also accepts a project or GitHub repository name equal to `MaaStellaSora` or beginning with `MaaStellaSora-`. This includes `MaaStellaSora-Personal`. It excludes `MaaStellaSoraX` and a GitHub organization URL without a repository. Sharing the adapter leaves the projects’ update sources separate.
 
-`Info.PlanMode` defaults to `Fixed`, which uses the queue’s settings for the bounty trial (`悬赏试炼`). Selecting a plan stores the UID of an `MSSPlanConfig`. [plan_slot](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/8db723b6f6ce9a25d0861887311e6fa475566f60/src/mss_adapter/config_view.py#L381-L405) retrieves the current slot’s `Key`. An unavailable plan, an empty stage or a stage that the project has removed leaves the queue settings intact. The current slot is calculated in UTC+4.
+`Info.PlanMode` defaults to `Fixed`, which uses the queue’s settings for the bounty trial (`悬赏试炼`). Selecting a plan stores the UID of an `MSSPlanConfig`. [plan_slot](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/config_view.py#L381-L405) retrieves the current slot’s `Key`. An unavailable plan, an empty stage or a stage that the project has removed leaves the queue settings intact. The current slot is calculated in UTC+4.
 
 | `Info.Mode` | Slot selection |
 |---|---|
@@ -108,7 +108,7 @@ The [project matcher](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/b
 
 ### Apply the plan before checking events
 
-The [account executor](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/8db723b6f6ce9a25d0861887311e6fa475566f60/src/mss_adapter/account_run.py#L914-L1005) runs `mss_arrange_head` on a worker thread. If event data is needed, it queries the calendar once on the event loop, then passes the result to `mss_arrange_tail` on a worker thread. Both stages use the adapter’s [queue functions](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/8db723b6f6ce9a25d0861887311e6fa475566f60/src/mss_adapter/arrange.py#L75-L302).
+The [account executor](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/account_run.py#L914-L1005) runs `mss_arrange_head` on a worker thread. If event data is needed, it queries the calendar once on the event loop, then passes the result to `mss_arrange_tail` on a worker thread. Both stages use the adapter’s [queue functions](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/arrange.py#L75-L302).
 
 1. **Bounty trial** uses `战斗_入口`. A valid plan can supply a missing trial even when the original queue has no selected tasks. If several copies exist, only the first receives the plan settings. The adapter applies the stage, skip-difficulty switch, difficulty, consume-all-energy switch and fight count where the project supports those options. It does not restore an instance excluded by selection or schedule.
 2. **Event quick battle** uses `活动快速战斗_入口`. `Info.IfActivityFirst` defaults to enabled and controls automatic insertion. An existing event task still triggers a calendar check. An empty selection with no plan returns immediately without a query.
@@ -150,6 +150,6 @@ assert ids == ["Event", "Daily", "Tower"]
 
 M9A and MSS filter tasks completed during the current run by explicit `entry` lists. New tasks remain eligible for retry by default. M9A’s managed tasks and the MSS login task may still be necessary on a retry. Include multiple instances of one task when testing execution order, completion counts and period records.
 
-A project may stop an operation before its work is complete. On some `StopTask` paths, the [current runner](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-runner/src/maafw_runner/core/runner/runner.py#L3906-L3928) puts the same task in `completedTasks` and `projectStoppedTasks`. If a project guard prevents later tasks from running, inspect both fields and the retry plan. See [issue #2564](https://github.com/AUTO-MAS-Project/AUTO-MAS/issues/2564).
+A project may stop an operation before its work is complete. On some `StopTask` paths, the [current runner](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-runner/src/maafw_runner/core/runner/runner.py#L3906-L3928) puts the same task in `completedTasks` and `projectStoppedTasks`. If a project guard prevents later tasks from running, inspect both fields and the retry plan. See [issue #2564](https://github.com/AUTO-MAS-Project/AUTO-MAS/issues/2564).
 
 For a new rule, test matches, nonmatches and duplicate instances against a minimal project model. Then verify persistence, cancellation and retries with a real account. For process or dependency changes, check the worker boundary in [Runtime Environment](./runtime-env.md). Keep managed tasks, reasons for unavailable options and plan references visible in the [adapter panels](./frontend.md).
