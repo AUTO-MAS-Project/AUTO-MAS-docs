@@ -11,7 +11,7 @@ An adapter plugin brings a script tool into MAS: it registers a managed type and
 | What you are integrating | Approach |
 | --- | --- |
 | A script tool with its own way of running, config format, and update channel (such as MAA or Whimbox) | A standalone adapter; read this page |
-| A MaaFramework `interface.json` project where you only want to add a few special behaviors on top of MFW's general capabilities | [Flavor development](/en/developer/plugins/script-adapters/mfw/develop) |
+| A MaaFramework project that needs its own account flow or task rules | [Developing an MFW adapter](/en/developer/plugins/script-adapters/mfw/develop) |
 
 ## Two Samples
 

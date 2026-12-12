@@ -74,18 +74,16 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
                                 page("专项配置语义", "Script Configuration Semantics", "/developer/plugins/script-adapters/config-semantics"),
                             ]),
                         {
-                            ...page("MFW 风味专项", "MFW Flavor Adapters", locale === "zh" ? "/developer/plugins/script-adapters/mfw/" : "/developer/plugins/script-adapters/mfw/develop"),
+                            ...page("MFW 插件架构", "MFW Plugin Architecture", "/developer/plugins/script-adapters/mfw/"),
                             collapsed: true,
                             items: [
-                                locale === "zh"
-                                    ? page("风味专项开发", "Flavor Adapter Development", "/developer/plugins/script-adapters/mfw/develop")
-                                    : page("框架设计总览", "Framework Design Overview", "/developer/plugins/script-adapters/mfw/"),
                                 page("总体架构", "Architecture", "/developer/plugins/script-adapters/mfw/architecture"),
+                                page("开发 MFW 专项", "Developing an MFW Adapter", "/developer/plugins/script-adapters/mfw/develop"),
+                                page("专项差异与扩展", "Adapter Differences and Extensions", "/developer/plugins/script-adapters/mfw/flavor"),
                                 page("导入与载荷视图", "Import and Payload", "/developer/plugins/script-adapters/mfw/import-and-payload"),
                                 page("运行", "Execution", "/developer/plugins/script-adapters/mfw/run"),
                                 page("运行环境", "Runtime Environment", "/developer/plugins/script-adapters/mfw/runtime-env"),
                                 page("项目更新", "Project Updates", "/developer/plugins/script-adapters/mfw/update"),
-                                page("风味机制", "Flavor Mechanism", "/developer/plugins/script-adapters/mfw/flavor"),
                                 page("前端与交互", "Frontend and Interaction", "/developer/plugins/script-adapters/mfw/frontend"),
                                 page("外壳配置导入与问题包", "Shell Import and Issue Reports", "/developer/plugins/script-adapters/mfw/shell-import-and-issue-report"),
                                 page("设计取舍", "Design Trade-offs", "/developer/plugins/script-adapters/mfw/tradeoffs"),

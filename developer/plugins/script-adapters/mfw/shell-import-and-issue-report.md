@@ -1,39 +1,50 @@
 # 外壳配置导入与问题包
 
-`MaaFW/api_service/shell_instances.py` 从项目来源目录读取外壳配置，`MaaFW/tools/embedded/shell_instances.py` 将配置转换为账号任务快照。问题包由 `frontend/electron/services/maafwIssueReportService.ts` 导出，包含选定托管的运行日志和脱敏配置。
+外壳是用户平时用来运行项目的程序，例如 MFAAvalonia 或 MXU。导入外壳配置时，专项只读来源文件，把选中的内容转换成 MAS 的账号与任务快照。问题包走另一条路径，由宿主按插件声明筛选附件、脱敏后导出。
 
 ## 外壳配置导入
 
-导入入口位于新建托管引导和账号编辑页。外壳文件只读，生成的数据保存到 MAS 账号与托管配置。
+先区分三种操作。
 
-- **识别支持的外壳**：支持 MFAAvalonia（`config/instances/*.json`，上次使用取 `appsettings.json`）、MXU（`config/mxu-<项目>.json`，含前置任务与全局选项）、MFW-PyQt6（`config/multi_config.json` + `config/configs/*.json`）；没有真实样本的外壳（如 MaaPiCli）不支持（[#997][997]）。 只支持核对过真实配置形状的外壳。
-- **读取可用配置**：一个项目有多种外壳配置时全部列出；读不懂的文件只跳过它自己并记日志。 不因一份坏文件挡住其他。
-- **转换配置值**：外壳存的是 case **下标**的要翻回 case 名；布尔开关归一成 Yes / No；子选项平铺；不写账号的控制器与资源字段。 生成的快照与账号页保存的形状一致。
-- **新建账号**：新建引导里：默认全选，每份配置各建一个账号，账号名就是配置名（重名自动加序号）；取列表失败或没有配置 → 不显示这一块；部分失败 → 报错、成功的照常；全部失败 → 报错后退回「创建第一个账号」；导不全 → 逐账号列出跳过项。 不影响体验的静默处理，影响体验的报错但不卡流程。
-- **覆盖已有账号**：账号页「配置导入」弹窗的「外壳」页签：`/api/scripts/maafw/shell-instances/apply` 把一份配置覆盖到当前账号；算好的快照随响应返回，界面直接替换本地状态（[#1195][1195]）。 回头重拉账号配置会冲掉还没保存的其他改动。
-- **导入键位**：键位：实例列表带上键位与来源目录；引导导入账号时，同时导入托管级键位的选项默认勾选，只写与默认不同的键（[#1174][1174]）。 键位是托管级的。
-- **处理来源不可用**：来源目录没设或已删 → 提示先在托管页选择项目目录；键位弹窗另给「选择其他目录…」，只读一次。 导入后来源目录不再更新。
+| 用户操作 | 读取什么 | 写到哪里 |
+| --- | --- | --- |
+| 选择项目目录 | 项目接口、资源和项目文件 | 托管的项目视图和来源记录，见[导入与载荷视图](./import-and-payload.md) |
+| 从外壳创建账号 | 来源目录里的多个配置实例 | 每个选中的实例各建一个账号 |
+| 导入到现有账号 | 选中的一份外壳配置 | 当前账号的任务快照，托管和账号 UID 不变 |
+
+### 读取与转换
+
+在通用专项中，[shell_instances.py](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/shell_instances.py) 读取外壳文件并转换选项，[shell_api.py](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/shell_api.py) 负责查找托管、组织导入和写回。遇到损坏或不认识的配置，先查相应实例的跳过原因。
+
+| 外壳 | 目录中的入口 | 转换时注意 |
+| --- | --- | --- |
+| MFAAvalonia | `config/instances/*.json`、`appsettings.json` | 将 case 下标还原为名字，识别勾选项和嵌套选项 |
+| MXU | `config/mxu-<项目名>.json` | 区分实例任务和共享的 `globalOptionValues`，处理前置任务及输入字段 |
+| MFW-PyQt6 | `config/multi_config.json`、`config/configs/*.json` | 按已知的配置形状读取，无法确认的选项不猜值 |
+
+任务选项要与当前项目声明匹配。布尔开关转换为相应的 Yes / No 选项，子选项按接口约定展开。项目热键属于托管配置。外壳的控制器和资源选择不能直接覆盖目标账号的设备绑定。
+
+### 面板写回
+
+通用专项的[面板路由](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/panel_api.py)以 `/editor/script/{script_id}` 或 `/editor/user/{script_id}/{user_id}` 为基址。托管页通过 `POST /shell` 列出实例，再用 `POST /shell/import` 批量创建账号。账号页通过 `POST /shell/apply` 把选中实例应用到当前账号。路径都相对于该页的基址。
+
+写回成功后，后端从**已提交的账号配置**重新取快照。前端使用回包更新当前队列，保留页面上其他尚未提交的编辑。排查“导入成功但再保存丢失密码”时要同时看以下三个位置。
+
+1. [snapshot_privacy.py](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/75c694e85ff9c3679d0055c194288d816a09dab2/packages/auto-mas-maafw-adapter-kit/src/maafw_adapter_kit/snapshot_privacy.py) 复制公开快照，把口令和残留密文替换为空串。`maskedGlobalInputs` 仅列出被隐藏且原值非空的全局字段名。
+2. [ShellQueueImportSection.vue](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/frontend/src/features/queue/ShellQueueImportSection.vue) 把快照和标记一起交给账号页。不能仅凭一个空字符串判断用户是否清空了密码。
+3. [restoreMaaFWShellGlobalInputs](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/frontend/src/features/queue/maafwGlobalOptions.ts) 只为已标记且响应值仍为空的字段保留本账号先前的值。未标记的空值保持为空，新的非空值也不会被覆盖。
+
+从其他账号复制队列和应用模板时，目标账号不能继承来源账号的口令。检查写回和面板锁定规则见[前端与交互](./frontend.md)。
 
 ## 问题包
 
-问题包以托管为单位收集附件，并在写入导出文件前应用脱敏规则。
+专项通过包内的 [issue-report.json](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/4c30fb25206a0224dc8680d91a0852d996807b04/src/maafw_adapter/issue-report.json) 声明配置类型、归档前缀和框架收集范围。宿主的 [maafwIssueReportService.ts](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/188ed773a38a32e36d99a60b96b91c0dd3f7eaa9/frontend/electron/services/maafwIssueReportService.ts) 负责归档，具体运行环境的探测见 [maafwProjectRuntimeProbe.ts](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/188ed773a38a32e36d99a60b96b91c0dd3f7eaa9/frontend/electron/services/maafwProjectRuntimeProbe.ts)。
 
-- **选择导出范围**：设置 → 高级 →「导出 MFW 问题包」（下拉选托管，含各风味）、「导出 M9A 问题包」（一键收全部 M9A 托管）（[#1039][1039]）。 普通「导出日志」不含运行记录。
-- **选取运行记录**：内容：最近 5 次加最近 3 次失败运行的 history（`.log`、`.json`、`.worker.log`、`.maafw.log`、`.project.log`、失败截图），项目 `debug/` 里 history 没有的 agent 日志，脱敏后的托管配置与项目版本，MAS 日志，以及说明收了什么、截断了什么的 `manifest.json`（含运行时检查结果）。 一次拿全排障所需。
-- **确认附件归属**：history 按账号显示名分目录，靠 `.worker.log` 开头记录的视图路径认领属于哪个托管。 不同托管的同名账号会混在一起。
-- **筛选含密码项目的日志**：项目 `debug/` 顶层的 `maafw.log` 含密码原文，不收；项目有密码输入框时，`.worker.log` 第一行会写打码标记（`option_secrets.LOG_REDACTION_MARKER`），只收带这一行的那次日志。 MAS 写 history 时已经打码，缺的是「哪份打过码」的标记。
-- **脱敏配置快照**：快照是 JSON 字符串，先解析成对象再递归脱敏；`globalOptions` 与 `taskOptions` 同样打码。 按值前缀找密文会漏掉嵌在字符串里的。
-- **限制导出体积**：大小上限按导出设定；超限的文本只读末尾、从完整行开始再脱敏；导出分段让出主进程。 单次原生日志可达几十 MB。
-- **记录运行环境**：运行时检查按后端健康检查同一判据选原生库、跑一次 import，路径换成 `<视图>`、`<安装目录>`、`<HOME>`，不写字节码（[#1088][1088]）。 排查「项目 Python 不可用」不必让用户手敲命令。
+- **范围**。按托管认领最近 5 次运行及最近 3 次失败运行，重叠记录只收一次。历史目录可能有同名账号，因此还需核对 worker 日志头部的视图路径。
+- **日志**。项目 `debug/` 顶层的 `maafw.log` 可能含未处理的输入值。带密码字段的项目要检查 worker 日志首行的打码标记，不能因为文件名相同就把其他运行的日志混入。
+- **配置**。任务快照可能是 JSON 字符串。解析后再处理 `globalOptions` 和 `taskOptions`，同时过滤用户目录等环境路径。
+- **体积**。超限的文本可能只保留尾部。核对导出清单了解实际收录内容和截断情况。
 
 ## 限制
 
-- 问题包会原样带出任务的显示名。
-- 项目 agent 自己写的日志不在 MAS 控制内；只有另存进 `.project.log` 时才按该托管全部账号的密码打码。
-- MFAAvalonia 的资源级选项、MFW-PyQt6 的 checkbox 与全局选项的配置形状缺少真实样本，对不上时整体跳过，不会静默写错。
-
-[997]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/997
-[1039]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1039
-[1088]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1088
-[1174]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1174
-[1195]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1195
+任务显示名、截图以及第三方 Agent 自行写出的日志仍可能包含个人信息。分享问题包前请检查实际文件。不要把未验证的外壳格式当成已支持格式，也不要把调试日志原样贴到公开 issue。

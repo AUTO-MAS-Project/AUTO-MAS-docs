@@ -6,7 +6,7 @@ Specialized script adaptation must connect configuration, schema, API, task sche
 
 - [Standalone script plugin](/en/developer/plugins/script-adapters/standalone): use the plugin SDK when integrating an independently distributed script such as MAA. The backend adapter lives in its own repository; any host pages still ship with the desktop application.
 - [Built-in script adapter](#built-in-script-adapters): maintain an integration that lives in the main repository.
-- [MFW flavor adapter](./mfw/develop.md): extend a MaaFramework project using MFW’s flavor hooks. These adapters live in the main repository; see the [MFW design docs](./mfw/index.md) for the shared framework.
+- For MaaFramework projects, see [MFW plugin architecture](./mfw/index.md). Use the general adapter or [develop a separate adapter](./mfw/develop.md) for project-specific account flows.
 
 ## Black-Box Premise
 
