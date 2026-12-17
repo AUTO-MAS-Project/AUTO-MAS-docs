@@ -1,24 +1,36 @@
 # 扩展托管能力
 
-插件可以在 `ScriptTypeDecl` 中补充可选声明，使用宿主提供的游戏绑定、资源预下载、配置恢复、维护任务和桌面分身等能力。以下声明均填写在插件类的 `decl = ScriptTypeDecl(...)` 中。
+插件通过配置模型和集合信号管理原生配置与专项资源。其他可选能力在插件类的 `decl = ScriptTypeDecl(...)` 中声明。
 
 ## 原生配置与集合信号
 
-这一节随支持配置集合信号、原生配置触发器和 `ConfigEntry.explicit_group_patch()` 的 AUTO-MAS 及配套适配器发布。
+::: warning 开发预览：尚未确认最低可用发行版
+本节以[宿主源码 `82aa66e`](https://github.com/AUTO-MAS-Project/AUTO-MAS/tree/82aa66ee292b791a53fc4a246e1bfc9ee8efd201)（SDK `5.10.0b2.dev5`）为准。[#2319](https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/2319) 已合入 `dev`，但 `v5.9.0` 和 `v5.10.0-beta.1` 不包含这组改动。开发修订号不是安装包版本。
 
-托管和账号配置的 `action.edit_native`、`action.view_native` 对应 `SCRIPT_CONFIG`、`SCRIPT_VIEW`。按字段声明 `UiVisibility` 以控制入口。声明式页面由宿主渲染入口，原生 Vue 整页可复用 `ConfigSourceBlock` 或调用 `panel.startNativeSession()`。调度任务维护会话、锁以及保存或只读关闭流程。
+先发布配套 wheel，再发布宿主。按[快速迭代期规则](/developer/getting-start/develop.md#快速迭代期的单独规则)，从发行源取得 wheel，核对其 `Requires-Dist` 精确锁定目标宿主的 `auto-mas-core` 版本，并验证安装和旧配置升级。例如，锁定 `5.10.0b2` 的 wheel 不能用于 `5.10.0b2.dev5`。
 
-`UserEntry.Info.mode` 使用 `UserConfigMode`。`SCRIPT`、`USER`、`DIRECT` 对应原有序列化值 `脚本`、`用户`、`直控`。
+该提交为[集合信号迁移](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/82aa66ee292b791a53fc4a246e1bfc9ee8efd201/app/core/config/upgrade.py#L1416-L1438)另设了版本下限：MaaEnd、OKWW、ZzzOd 至少为 `0.1.2`，MaaFW 至少为 `0.3.5`。达到迁移下限不代表发行包已提供下述接口。
+:::
 
-整套托管复制会发送运行时 `add` 事件。`event.add_arguments.source_uid` 指向来源托管，`regenerate_uuids` 为真。用 `event.uid` 定位新托管，并通过 `on_commit()` 在复制提交后建立项目副本。仅复用 MaaFW 项目时，由项目导入入口在文件就绪后补齐目标账号的空队列。[配置集合信号](/developer/core/config.md)
+### 编辑、查看与导入
 
-账号读取接口返回已保存的队列。需要联动多个字段或异步准备时，覆写账号配置的 `update()`，用 `explicit_group_patch()` 读取本次提交的字段。准备完成后显式建立事务，在事务内复核当前账号和项目状态，再调用基类的 `update()` 提交。
+专项通过 `ScriptTypeDecl.supported_modes` 声明支持的任务模式。宿主读取托管和账号的只读字段 `info.supported_modes`，分别判断是否显示编辑（`ScriptConfig`）和查看（`ScriptView`）入口。自定义页面确认面板提供 `startNativeSession` 后，可调用 `panel.startNativeSession('config')` 或 `panel.startNativeSession('view')` 启动调度任务。查看会话只能关闭，不能保存。
 
-配套适配器使用原生配置触发器声明操作。先发布配套 wheel，再发布宿主。启动升级在业务配置激活前安装依赖并转换旧档，安装或迁移失败会中止启动并保留配置源。
+账号的 `info.mode` 使用 `UserConfigMode`。`SCRIPT`、`USER`、`DIRECT` 分别写入 `shared`（托管共享）、`independent`（账号独立）、`native`（脚本原生）。旧值 `脚本`、`用户`、`直控` 在读取时转换。
 
-MaaEnd 和 OKWW 在托管及账号配置中通过 `action.import_native` 导入原生配置。面板从配置提示读取可用性，再调用 `panel.runAction('action', 'import_native')`。处理器用 `@trigger_field("action.import_native")` 注册，持有 `lock_native_import()` 期间按当前配置调用 `native_import_directory()` 确定目标，校验来源和目标后归档并覆盖。
+导入由专项自行声明[触发器](/developer/core/config.md#触发器字段)，不是宿主内置操作。以 [MaaEnd](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaEnd-Adapter/pull/32) 和 [OKWW](https://github.com/AUTO-MAS-Project/AUTO-MAS-Okww-Adapter/pull/14) 的候选实现为例：
 
-删除专项资源时，使用所属集合的 `register_remove_guard()` 校验并捕获资源，再用 `remove` 信号登记 `on_commit()`。整托管删除由托管集合捕获全部账号资源。系统移除类型后才能解绑。ZzzOd 把恢复历史复制到托管目录以外，并在提交后回收空闲槽。
+1. 在托管和账号配置中声明 `action.import_native`，用 `@trigger_field("action.import_native", finish_on_cancel=True)` 注册处理器。
+2. 面板根据配置提示确认触发器可编辑且空闲，再调用 `panel.runAction('action', 'import_native')`。
+3. 处理器取得托管的级联排他锁后，复核账号归属和配置来源。共享和独立配置分别写入托管和账号的配置目录；原生来源直接使用脚本配置，不提供导入。校验目录边界、归档旧配置并完成文件替换后再释放锁。
+
+### 复制、更新与删除
+
+- **复制托管**：在运行时 `add` 事件中，先确认 `event.add_arguments` 和 `source_uid` 非空且 `regenerate_uuids` 为真。用 `event.add_arguments.source_uid` 读取来源托管，用 `event.uid` 定位新托管。MaaFW 在 `config_manager.on_commit()` 回调中建立项目副本。仅导入项目不触发整套托管复制，待文件就绪后再为目标账号补齐空队列。见[集合变更事件](/developer/core/config.md#事件类型)。
+- **更新账号**：读取队列不写入默认值。需要联动多个字段或异步准备时，覆写 `update()`，通过传入对象及其分组的 `model_fields_set` 区分省略和显式清空。在事务外准备数据，在短事务内复核账号和项目状态，将结果写回传入对象并调用基类的 `update()`。
+- **删除资源**：在所属集合用 `register_remove_guard()` 校验并记录待回收资源。在 `remove` 信号中登记 `config_manager.on_commit()`，提交前已改动的文件用 `config_manager.on_rollback()` 恢复。整套托管删除时，由托管集合一次处理全部账号资源，系统移除类型后再解绑。ZzzOd 将恢复历史复制到托管目录外，提交后只回收无人使用的槽位。见[管理副作用](/developer/core/config.md#管理副作用)。
+
+[升级旧配置](/developer/getting-start/develop.md#宿主配置迁移)时，宿主先备份原数据，在激活业务配置前准备必需的适配器。必需包不可用时中止启动，保留原配置；配置激活并保存成功后才推进相应的数据版本。
 
 ## 游戏与设备
 

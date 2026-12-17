@@ -191,9 +191,9 @@ async with self.lock_user_group(<不同账号的运行节点元组>) as locked:
 
 ### 取消与收尾
 
-将仅在正常完成后执行的更新、环境确认放在可取消的主流程。用户停止任务时由操作本身发送外部停止、等待作业实际退出并关闭句柄。MaaFW 系列可复用共用库的 `ServiceOperation`。
+[开发预览](/developer/plugins/script-adapters/capabilities.md#原生配置与集合信号)中的 L3 不再依赖 `on_stop_requested()` 提前通知。将仅在正常完成后执行的更新、环境确认放在可取消的主流程。需要等待外部作业退出时，由操作本身发出停止请求，确认作业结束后再关闭句柄。MaaFW 系列可为 `ServiceOperation` 选择 `CANCEL_WAIT_DONE`。
 
-必须完成的保存、恢复和资源释放放在受保护的 `finish()` 或 `final_task()`。宿主只执行一次收尾，重复停止会继续等待它完成。
+必须完成的保存、恢复和资源释放放在 `finish()` 中，由基类受取消保护的 `final_task()` 调用。重复停止会等待同一次收尾完成。确需覆写 `final_task()` 时，保留[基类收尾逻辑](#异常与取消)。
 
 ## L4 账号执行任务
 
