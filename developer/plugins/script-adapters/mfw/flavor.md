@@ -1,148 +1,155 @@
-# 风味机制
+# 专项差异与扩展
 
-风味由 `MaaFWConfig` 的子类和 `FLAVOR` 指向的钩子对象组成。后端引擎通过钩子识别项目、调整任务，前端通过注册表提供文案和组件。具体接入步骤见[风味专项开发](./develop.md)。
+通用 MFW、M9A、MSS 是三个独立插件。它们共享项目、环境与执行服务，各自决定如何把用户配置转换成运行计划。这里比较[当前草稿的接入方式](./develop.md)，帮助你判断一条新规则应放在哪里。
 
-## 什么时候做风味
+| 问题 | 通用 MFW | M9A | MSS |
+|---|---|---|---|
+| 接受哪些项目 | 按通用 ProjectInterface 读取 | 校验 M9A 身份 | 校验 MaaStellaSora 及其衍生项目 |
+| 谁编排账号任务 | 项目预设和用户队列 | 专项补入启动、切号、关闭任务 | 专项按计划表和活动状态调整队列 |
+| 是否有专项计划表 | 无 | 无 | `MSSPlanConfig` |
+| 重试时还考虑什么 | 再次应用周期过滤 | 另按 `M9A_SKIP_ON_RETRY` 过滤已完成任务 | 另按 `MSS_SKIP_ON_RETRY` 过滤已完成任务 |
 
-1. **识别项目**：通过项目接口的公开标识判断风味。导入后按 `CLASS_BOOK` 的登记顺序匹配，切换类型时保留托管 UID。
-2. **声明项目差异**：通过钩子提供运行前编排、受管任务和项目专有设置。MFW 统一承担导入、更新、运行环境、任务执行、通知与计次。
-3. **选择扩展位置**：通用能力在引擎内实现。外部脚本若需要原生配置会话或独立运行契约，按[专项适配入口](../index.md)选择接入方式。
+## 区分项目、托管和任务
 
-## 后端协议与可选钩子
+项目标识决定某个专项能否接受导入。托管类型决定由哪个插件管理配置。例如，用通用 MFW 创建的托管即使导入了 M9A 项目，也不会因此自动换成 M9A 专项。要使用专项行为，创建托管时就应选对应类型。项目版本和渠道的归组另见[导入与载荷视图](./import-and-payload.md)。
 
-协议与全部契约写在 `MaaFW/tools/embedded/flavor.py` 的模块说明里，下表是摘要。M9A 的实现在 `app/task/M9A/flavor.py`，MSS 在 `app/task/MSS/flavor.py`。
+任务编排中还有三种不同的标识。
 
-| 成员                                                                                                                                 | 必需 | 何时调用 / 效果                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type_key: str`                                                                                                                      | 是   | 托管类型键，日志与通知里用                                                                                                                                                                                                                                                                                                                                     |
-| `matches_project(interface_model) -> bool`                                                                                           | 是   | 导入后决定托管类型。`flavor.decide_project_config_class` 按 `CLASS_BOOK` 的登记顺序取第一个认领者，否则通用 `MaaFWConfig`；抛异常只告警                                                                                                                                                                                                                        |
-| `decorate_selection(interface_model, task_ids, task_options, *, context)`                                                            | 是   | 队列归一化（并剔掉不可选任务、今天不在运行日的实例）之后、建运行计划之前调一次，返回新的 `(task_ids, task_options)`。在工作线程里运行。`context` 是只读的 `MaaFWSelectionContext`，字段见下面“选择上下文”                                                                                                                                                      |
-| `sanitize_task_snapshot(interface_model, snapshot, *, script_config, resource_name, user_info)`                                      | 否   | 账号页保存、外壳配置导入建账号、配置恢复写 `Task.TaskSnapshot` 之前调用；返回整理后的快照与要一并写进 `Info` 的字段。读不到 interface 时不调用                                                                                                                                                                                                                 |
-| `async ensure_game_updated(*, script_config, resource_name, package_name, adb_path, adb_address, if_auto_install, progress)`         | 否   | `Run.GameUpdateMode` 不是关闭、控制器是 ADB 时，在启动模拟器之后、第一个任务之前每个账号每次运行调一次。返回 `app.utils.common.game_update.GameUpdateResult`：需要手动更新时本账号判失败且**不重试**；抛异常只告警，`CancelledError` 必须向上传                                                                                                                |
-| `async ensure_logged_in(*, script_config, user_config, resource_name, package_name, adb_path, adb_address, progress, host_adb=None)` | 否   | ADB 控制器、MAS 启动模拟器之后、第一个任务之前，紧跟 `ensure_game_updated`。返回 `str`（写进运行日志，空串表示没做事）或 `StartupTask(deadline, entry)`；登录成功才记完成，失败时下次尝试、重试重启客户端后都会重新调。无法继续时抛 `MaaFWLoginRequired`，文案直接给用户看，按普通失败走重试；`CancelledError` 必须向上传。Win32 控制器以空 `adb_address` 调用 |
-| `abort_round_entries: dict[str, str]`                                                                                                | 否   | 关键任务（entry → 失败时的说明）：失败或单任务超时即结束本轮，照常重试                                                                                                                                                                                                                                                                                         |
-| `nonfatal_entries: dict[str, str]`                                                                                                   | 否   | 收尾任务：失败、超时、原地打转、被脚本侧强停都只截图记一行，不计入本轮失败、不触发重试；优先于「第一个任务超时就结束本轮」；与关键任务重复声明时按收尾处理。用户停止、整轮时限、信号、游戏没能启动先于它处理（[#1296][1296]）                                                                                                                                  |
-| `skip_on_retry_entries: frozenset[str]`                                                                                              | 否   | 重试时，本次运行里任一次尝试已完成过的这些任务不再补跑（按任务名判断；同名任务在计划里有多份时全部重跑）；worker 崩溃、拿不到结果的那次尝试不参与（[#1296][1296]）                                                                                                                                                                                             |
-| `unselectable_entries: dict[str, str]`                                                                                               | 否   | 不可选任务（entry → 原因）：预览返回 `unselectableReason`；账号页不让选，已在队列里的照常显示可删；运行时在 `decorate_selection` 之前剔掉并记一行。因此优先于上面三种声明（[#1296][1296]）                                                                                                                                                                     |
-| `no_default_fallback_inputs: frozenset[tuple[str, str]]`                                                                             | 否   | `(选项名, 字段名)`：字符串输入没填时，引擎默认回落 interface 的 `default`，列在这里的字段不回落、没填就下发空串。两条建计划的路都传；`/maafw/preview` 把这些字段的 `default` 置空，账号页不会把它显示成没填时的值。只列 `default` 是字面量占位、真下发会出错的字段                                                                                             |
-| `retype_notice_lines(*, entering, has_users) -> list[str]`                                                                           | 否   | 项目导入后脚本按项目换类型时，换入的风味以 `entering=True`、换出的以 `entering=False` 各调一次；返回的行接在系统通知“已按项目识别为 …”下面。`has_users` 为假时，只对已有账号说的话不要返回。抛异常只告警                                                                                                                                                       |
-| 配置类属性 `DEFAULT_TASK_TIME_LIMIT_OVERRIDES`                                                                                       | 否   | 风味内置的按任务时限（JSON 字符串，任务名 → 分钟）；通用 MFW 托管因导入项目换成该风味时，托管的 `Run.TaskTimeLimitOverrides` 还是空的才补上（`flavor.user_config_type_transform`）                                                                                                                                                                             |
+- `entry` 是项目的执行入口。判断“这是切换账号吗”应查入口，显示名翻译后仍可识别。
+- `name` 是项目任务名。周期记录和按任务设置的时限使用任务名。
+- 实例 ID 区分队列里同一任务的多份配置。首份通常沿用任务名，重复实例另有后缀。勾选状态、选项和运行日要跟着实例。
 
-### 选择上下文与辅助函数
+以下例子只使用[接口库的模型和辅助函数](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/interface/models.py#L750-L783)。在第二个实例上设置选项时要保留 `second`，查项目规则时再解析回任务名。
 
-`decorate_selection` 的 `context` 与两个小工具都在 `app/task/MaaFW/tools/embedded/flavor_support.py`。这个模块只依赖标准库与 interface 模型：特调包在启动早期就会被配置迁移导入，导入期不能拉起建计划的核心 runner。`flavor.py` 把它们原样转出。
+```python
+from maafw_interface.interface.models import (
+    MaaFWInterface,
+    build_duplicate_task_id,
+    resolve_task_instance_name,
+    task_name_for_entry,
+)
 
-| 名字                                          | 内容                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `MaaFWSelectionContext.script_config`         | 脚本（托管）配置                                                                                  |
-| `MaaFWSelectionContext.user_config`           | 本次运行的账号配置                                                                                |
-| `MaaFWSelectionContext.resource_name`         | 运行时实际生效的资源（`resolve_run_selection`，脚本资源留空时已按控制器回落），特调不要自己再回落 |
-| `MaaFWSelectionContext.excluded_task_ids`     | 引擎判定本轮不跑的实例 ID（`frozenset`）：红灯的、今天不在运行日的                                |
-| `MaaFWSelectionContext.log`                   | 写一行账号运行日志，钩子在工作线程里可以直接调                                                    |
-| `task_name_for_entry(interface_model, entry)` | interface 里第一个 `entry` 等于给定值的任务名，找不到返回 `None`                                  |
-| `config_value(config, group, name)`           | `config.<group>.<name>`，缺分组或缺字段返回 `None`                                                |
+project = MaaFWInterface.model_validate({
+    "interface_version": 2,
+    "name": "Example",
+    "task": [{"name": "Daily", "entry": "CollectReward"}],
+})
+name = task_name_for_entry(project, "CollectReward")
+assert name == "Daily"
+second = build_duplicate_task_id(name, "2")
+assert second != name
+assert resolve_task_instance_name(second, {name}) == name
+```
 
-钩子自己读账号配置补任务时，不要补回 `excluded_task_ids` 里的实例，也不要自己再解析快照去判红灯或星期。核心建计划时还会按红灯再滤一遍装饰结果，补回的红灯实例照样不跑；今天不在运行日的实例由引擎在交给钩子之前拿走，钩子的输出里没有它们时，引擎会把它们接在装饰结果后面交给核心，由核心在建计划前排除、记成跳过。
+## 通用 MFW
 
-### 可选成员的加载
+[通用账号执行流程](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/account_run.py#L1000-L1054)先检查快照，识别项目更新后失效的任务和选项，再按控制器、资源、预设及本轮可用实例构建计划。它使用 `EMPTY_PLAN_RULES`，没有 M9A 的切号规则，也不检查 MSS 的活动排期。
 
-`MaaFWFlavor` 是 `runtime_checkable` 的 Protocol。把可选钩子写进协议，没实现它的风味在 `isinstance` 检查时就不满足协议，整个退回通用 MFW。所以可选成员一律用 `getattr` 探测（`resolve_game_update_hook`、`resolve_snapshot_sanitizer`、`unselectable_entries` 等），缺了就当没有。`skip_on_retry_entries` 用集合而另几个用字典，是因为它没有逐任务的话要说——跳过原因统一是「前面的尝试已完成」。
-
-### 注册与运行约束
-
-| 约束                                                                                                                                                                                                                                                                                                          | 为什么                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 配置类在 `app/models/config/script.py`，`XConfig(MaaFWConfig)` 与 `MaaFWConfig` 同形：类属性 `DEFAULT_SCRIPT_NAME`、`USER_CONFIG_CLASS`、`FLAVOR` 必写，另按需重写 `Info.Name`、`Run.TaskTimeLimitOverrides`、`Game.WaitTime` 等分组默认值（`M9AConfig` 是参考）；`FLAVOR` 是字符串，由引擎按需导入           | `app.models` 不能反向导入 `app.task`；`ConfigBase` 子类不能在 `super().__init__()` 之后覆盖条目，所以用类属性 |
-| 类型登记在 `app/models/config/__init__.py` 的 `CLASS_BOOK`（计划表类在 `plan.py`，`PLAN_BOOK` 也在这个 `__init__.py`）；`TYPE_BOOK` 在 `app/utils/common/constants.py`                                                                                                                                        | `CLASS_BOOK` 的登记顺序决定多个风味同时认领时谁赢；托管下拉框按 `TYPE_BOOK` 取类型名，漏登记会抛 `KeyError`   |
-| 运行入口在 `app/task/MaaFW/registration.py`：风味要写进家族声明 `ScriptRegistration` 的 `run_types`；`app/core/config/manager.py`里 `isinstance(…, MaaFWConfig)` 的分支天然覆盖子类，不要再加风味分支                                                                                                         | 宿主生成的运行索引按类型精确匹配，子类要单独登记                                                              |
-| 接口类型在 `app/api/scripts/management.py` 与 `app/api/scripts/users.py`：配置载荷与输入别名、`ScriptIndexItem.type` / `UserIndexItem.type` 与 `ScriptCreateIn.type` 的枚举、三处联合类型（脚本侧 `ScriptCreateOut`、`ScriptGetOut`、`ScriptUpdateIn`，账号侧 `UserGetOut`、`UserCreateOut`、`UserUpdateIn`） | M9A、MSS 在这些位置都出现；`app/models/schema.py` 不放这些类型                                                |
-| 凡是按类装账号子配置的地方都用 `type(script_config).USER_CONFIG_CLASS`                                                                                                                                                                                                                                        | 写死 `MaaFWUserConfig` 会让子类账号全部丢失，只报「MFW 没有可运行的账号」（`embedded_manager.py` 的检查文案） |
-| `decorate_selection` 在工作线程里：用 `context.log` 写日志，由引擎转回事件循环；检查阶段的提示会在本账号日志建好后并入（[#1197][1197]）                                                                                                                                                                       | 直接写界面日志会抛「no running event loop」                                                                   |
-| 风味在 `decorate_selection` 里抛异常 = 运行计划构建失败：该账号记“异常”、发错误通知、不运行、不重试，异常原文接在“无法构建 MaaFW 运行计划”后面给用户看，其他账号照常                                                                                                                                          | M9A 用它拒绝需要拆分的账号                                                                                    |
-| 返回新的列表与字典，不改写入参；按 entry 找不到任务时写一行账号日志后跳过                                                                                                                                                                                                                                     | 任务名可能随项目版本变                                                                                        |
-
-## 前端注册表与页面契约
-
-| 设计                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 为什么                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 注册表 `frontend/src/composables/useMaaFWFlavor.ts`：`FLAVOR_REGISTRY satisfies Record<MaaFWFlavorType, MaaFWFlavor>`，类型加了成员却没登记 typecheck 直接报错；公共代码只按描述对象取值，不写 `type === 'X'`（[#1013][1013]）                                                                                                                                                                                                                                                                                            | 散落的类型分支曾在新增风味时漏改                                                                                      |
-| 全应用的脚本类型登记只在 `frontend/src/utils/scriptMetadata.ts` 的 `SCRIPT_METADATA` 写一次（图标、展示名、标签颜色、路由后缀与标题、新建卡片资料）；`ScriptType` 由生成的 API 派生，`scriptLogos.ts` 由它派生，不再手抄类型联合                                                                                                                                                                                                                                                                                          | 该表 `satisfies Record<ScriptType, ScriptMetadata>`，后端加了类型却漏写这里，typecheck 直接报错                       |
-| 描述对象用 `views/EditView/MaaFWFlavor/defineFlavor.ts` 的 `defineMaaFWFlavor` 声明，只写差异：身份字段、`routes.suffix`、`create.card` 必写；`scriptPage.text`、`userPage.text`、`userPage.managed` 按字段浅合并（不写沿用 MFW、写 `null` 明确关掉）；`page`、`sections`、`slots`、`prepare` 不继承                                                                                                                                                                                                                      | 风味只维护自己的一小段                                                                                                |
-| 分节替换：`defineMaaFWSection(part, key, load)`；替换组件必须接得住 `MaaFWFlavor/sectionContracts.ts` 里该分节的 props（接不住 typecheck 报错）；事件不在类型检查内，要按该分节的 `…Emits` 发出，或把 `$attrs` 透传给它包的 MFW 分节（[#1163][1163]）                                                                                                                                                                                                                                                                     | 页面对默认分节与替换分节传同一组属性与监听                                                                            |
-| 分节：托管页 `basicInfo / control / update / run / shellImport`；账号页 `header / basicInfo / queueHeader / taskQueue`；新建流程 `source`                                                                                                                                                                                                                                                                                                                                                                                 | —                                                                                                                     |
-| 插入点（`defineMaaFWLazyComponent`，组件以单个 `context` prop 接收上下文）：托管页 `afterBasicInfo / beforeControl / besidePackageName / afterControl / afterUpdate / afterRun`；账号页 `afterBasicInfo / beforeTaskQueue / afterTaskQueue`（**都不进任务队列两栏**）；新建流程 `afterSourceStep`（只读）。其中 `besidePackageName` 由 `control` 分节的同名作用域 slot 提供（ADB 下排在“游戏包名”“等待时间”之后，每个组件一格，页面用 `besidePackageNameCount` 告诉分节有几格），替换 `control` 分节时要自己保留这个 slot | 账号页两栏框架不动                                                                                                    |
-| 整页替换：`scriptPage.page` / `userPage.page`，用 `views/EditView/Script/MaaFWScriptEdit/pageKit.ts`、`views/EditView/User/MaaFWUserEdit/pageKit.ts` 导出的分节与编排层（`useMaaFWScriptPage` / `useMaaFWUserPage`）拼，不复制 MFW 页面                                                                                                                                                                                                                                                                                   | 这两个文件刻意不叫 `index.ts`：vite 解析时 `.vue` 排在目录之前，按目录名引入会拿到同名页面本身，而 typecheck 照样通过 |
-| `prepare` 钩子：页面加载期间预取整页、分节、插入点组件与数据，失败不往外抛                                                                                                                                                                                                                                                                                                                                                                                                                                                | 避免独有区块先空一下再冒出来；独有区块失败不拖垮页面                                                                  |
-| 需要新的插入点：在 `maafwFlavorTypes.ts` 的 `MaaFWFlavorSlotContextMap` 加名字，在公共页面对应位置放 `<MaaFWFlavorSlot>`                                                                                                                                                                                                                                                                                                                                                                                                  | 不在公共页面里按类型分支                                                                                              |
-
-### 路由与页面宿主
-
-- 路由由 `frontend/src/router/maafwFlavorRoutes.ts` 按注册表生成，每个类型四条：托管编辑、项目引导、添加账号、编辑账号。新增风味不用改路由。
-- 页面宿主 `MaaFWFlavor/MaaFWPageHost.vue`（逻辑在 `useMaaFWPageHost.ts`）读到托管详情后按**实际类型**选页面：地址后缀与类型不符时 `replace` 到正确那条；导入后同一会话里类型变了，不跳转、就地换页面，引导进度不丢（[#1163][1163]）。
-- 代价：页面要等读到托管详情（几毫秒）才渲染；换来第一帧就是正确风味的图标与标题。
-
-### 声明页面差异
-
-描述对象只承载身份、文案、受管任务这类数据与独有组件，不承载「这个风味要不要做某种通用行为」的布尔量。行为差异要么是数据（受管任务列表、插入点组件），要么由托管实际类型推出。加一个布尔开关，等于把 `type === 'X'` 换个写法塞回公共代码，几个开关一组合，公共页面又变回按类型分支。目前没有自动检查拦这件事，靠评审把关（见文末检查清单）。
+运行日与周期完成是两道判断。实例今天是否运行，按本机星期在首次建计划时确定。周期完成记录按 UTC+4 处理。重试从本轮的基础计划重新做周期过滤，跨午夜也不会把另一天的运行日选择混入本轮。设备与实际执行见[运行](./run.md)。
 
 ## M9A
 
-后端 `app/task/M9A/`（`flavor.py`、`managed.py`、`game_update.py`、`login.py`、`migration.py`，另有 `login_assets/`），前端 `MaaFWFlavor/m9a/`。
+### 项目识别与受管任务
 
-| 项             | 设计                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 为什么                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 认领           | `mirrorchyan_rid == M9A`、`github` 指向 `MAA1999/M9A`、`name == m9a` 任一                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 已用通用 MFW 跑 M9A 项目的托管也会自动切成 M9A                                                                                       |
-| 受管任务       | entry `StartUp`（启动游戏）、`SwitchAccount`（切换账号）、`Close1999`（关闭游戏）由 MAS 全权控制，不许留在账号队列，不能手动添加；按 entry 判，不按任务名。规则只写在 `managed.py` 一处，运行前装饰、启动整理、旧版迁移、保存入口都调它（[#1023][1023]）                                                                                                                                                                                                                                                                                                                       | 用户手动排的顺序会与自动加入冲突                                                                                                     |
-| 切号口径       | 「资源支持切号」只在 `managed.supports_account_switch` 一处判：资源是官服，且 `Run.LoginMode` 不是 `Mas`。运行前装饰、启动整理、旧版迁移、保存入口都调它，不要各自读资源名                                                                                                                                                                                                                                                                                                                                                                                                     | `LoginMode` 为 `Mas` 时登录（含选号）由 MAS 完成，切换账号任务不再下发                                                               |
-| 切号换算       | 只数「勾选且账号非空」的：1 个 → 账号进上方「账号」（`Info.Account`）并移出队列，原值不同时队列优先、原值进备注；0 个 → 直接移出；2 个及以上且支持切号 → 原样保留，备注与启动通知写明要拆成几个账号，运行时拒绝该账号；2 个及以上但不支持切号 → 直接移出                                                                                                                                                                                                                                                                                                                       | 每个 MAS 账号条目对应一个游戏账号；切号只在官服且非 MAS 登录时生效                                                                   |
-| 保留态         | 判据是队列内容本身（有效切号 ≥ 2 且支持切号），不靠标记；前端不许过滤掉已在队列里的受管任务再保存                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 普通保存交回同一份队列照样判成保留                                                                                                   |
-| 官服判断       | 一律取引擎的 `run_plan.resolve_run_selection`（资源留空时按控制器回落），风味里不另写回落；装饰钩子取 `context.resource_name`，保存钩子取 `resource_name` 参数                                                                                                                                                                                                                                                                                                                                                                                                                 | 三处入口要一致                                                                                                                       |
-| 运行前装饰     | 先把三类受管任务全部剔掉，再按固定顺序补：启动游戏放最前 → 支持切号且有账号时切换账号紧跟其后（账号填进它第一个输入项）→ … → 关闭游戏放最后；剔完为空就什么都不补。不碰重试、周期、超时、更新                                                                                                                                                                                                                                                                                                                                                                                  | 用户排的顺序不影响这三项                                                                                                             |
-| 关键 / 收尾    | 切换账号是关键任务；关闭游戏是收尾任务                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 切号失败后的任务都会跑在错误账号上；只因关闭失败就整轮重来不值得                                                                     |
-| 重试不补跑     | 逐个列出当前版本全部非受管任务的 entry；M9A 新增的任务默认照旧补跑                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 确认重跑无意义再加                                                                                                                   |
-| 不可选         | 5 个小游戏（`8bit`、`CritterCrash`、`MusesBoxStartParty`、`PreStormProtocolStart`、`CompleteInduction`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 要用户先手动停在对应页面，M9A 没有导航                                                                                               |
-| 兑换码不回落   | `no_default_fallback_inputs = {("自定义兑换码", "兑换码")}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 它的 `default` 是字面量「占位」，旧版迁移专门把预填的它清成空串；交给 agent 的话，交不过去的码会中断整个兑换，后面真正的兑换码也不交 |
-| 换类型通知     | `retype_notice_lines`：换入时说明会自动补启动 / 关闭游戏、官服账号用于切号，已有账号时再提醒改掉原来只是备注的「账号」栏；换出时（有账号才说）说明不再自动补首尾、不再切号                                                                                                                                                                                                                                                                                                                                                                                                     | 引擎不写专项语义，说明由风味自己给                                                                                                   |
-| 内置时限       | 自动深眠 60、自动醒梦 60 分钟（`M9AConfig.DEFAULT_TASK_TIME_LIMIT_OVERRIDES`，只放比全局默认 45 分钟更长的任务）                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 这两个任务耗时波动大                                                                                                                 |
-| 登录方式       | `Run.LoginMode`：`Project`（默认，由 M9A 项目自己登录）/ `Mas`。`ensure_logged_in` 只在 `Mas` 时做事，其余返回空串：要求 ADB 控制器、资源是「B 服」、包名是 B 服包、账号非空，用 `adb` 截图加 OCR 处理隐私政策提示并在登录记录里按昵称选号；成功后返回 `StartupTask(deadline, "StartUp")`，由同一 worker 先执行公开的 `StartUp`。条件不满足或登录失败抛 `MaaFWLoginRequired`。自动同意隐私提示复用全局 `IfAgreeBilibili`（默认关）                                                                                                                                             | 上游「切换账号」只声明官服，B 服没有按昵称选号的入口；这是临时补位                                                                   |
-| 游戏客户端更新 | `Run.GameUpdateMode`（关闭 / 仅检查 / 自动下载安装，默认关闭；字段放在 `MaaFWConfig` 上保持同形）；只检查官服且包名 `com.shenlan.m.reverse1999`；直链取自官网接口，版本用 HTTP Range 只读安装包清单；本机 versionCode 高于官网包（其他渠道装的）时直接判失败、不下载；下载与安装各 60 分钟上限（[#1010][1010]）                                                                                                                                                                                                                                                                | 强制更新后旧客户端一启动就弹窗，整轮失败且没有任何提示                                                                               |
-| 前端           | 「登录方式」与「游戏更新」两个下拉挂插入点 `besidePackageName`，各占一格：`M9ALoginModeField.vue`（写 `Run.LoginMode`）、`M9AGameUpdateField.vue`；`userPage.managed.entries` 与 `managed.py` 的 `MANAGED_ENTRIES` 同一组，受管任务被挡在「添加任务」与预设之外；`accountTask`（切换账号 + 官服）是拆分判据：只有页面上生效的资源是官服、有效切号 ≥ 2 才给「拆分前不会运行」警告，其余残留只给轻提示（`views/EditView/User/maafwManagedTasks.ts`）。`Run.LoginMode` 为 `Mas` 时账号页把 `accountTask` 置空（`useMaaFWUserPage.ts`），与后端 `supports_account_switch` 同一口径 | 前后端改一边要同步另一边                                                                                                             |
-| 旧版迁移       | 在 `ScriptConfig.connect()` **之前**改原始 JSON，改写前备份并只保留三份，幂等；`Run.RunTimeLimit` 固定 120；自动更新模式显式写入；账号级服务器转成托管级资源（不一致的账号停用并写备注）；CDK 依次从外壳配置、MAS 全局、GitHub 推导；输入值只清「占位」这一个哨兵（[#973][973]、[#1012][1012]）                                                                                                                                                                                                                                                                                | 配置加载器只认声明过的条目，旧键在加载那一刻就丢；旧的运行时限是日志停滞阈值，语义不同                                               |
-| 启动整理       | 每次启动按 `managed.py` 整理全部 M9A 账号，有改动才写盘、备份并发一条通知                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 收齐各种来源的残留                                                                                                                   |
-| 备份恢复       | 走 MFW 的备份池；旧版 M9A 归档不再列出、不支持恢复，原地保留                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 归档根不同                                                                                                                           |
+[项目判据](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/rules.py#L108-L136)接受下列任意一项匹配，比较时忽略大小写。
 
-## MSS（星塔旅人 / MaaStellaSora）
+- `mirrorchyan_rid` 为 `M9A`。
+- `github` 指向 `MAA1999/M9A`。
+- `name` 为 `m9a`。
 
-后端 `app/task/MSS/flavor.py`，前端 `MaaFWFlavor/mss/`。
+[managed.py](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/managed.py#L56-L82) 用 `entry` 标识三种受管任务。运行时，[arrange_m9a_queue](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/arrange.py#L44-L139) 先从本轮选中项和选项中剔除这些任务。若仍有普通任务，再按项目提供的入口重建首尾。
 
-| 项           | 设计                                                                                                                                                                                                                                                                                                                                                                                                  | 为什么                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 认领         | `mirrorchyan_rid == SSAH`，或 `github` 仓库名 / `name` 等于 `MaaStellaSora` 或以 `MaaStellaSora-` 开头；只给组织主页时取不到仓库名，不认领（[#1141][1141]）                                                                                                                                                                                                                                           | 官方版与个人版等衍生版都认；同前缀但没有连字符的不认                       |
-| 认领只定类型 | 更新谱系仍按 interface 里的原文 `mirrorchyan_rid` / `github` / `name` 各自分开                                                                                                                                                                                                                                                                                                                        | 衍生版不会被官方更新覆盖——除非它照抄了官方的 `mirrorchyan_rid`             |
-| 计划表       | 账号 `Info.PlanMode` 引用了 MSS 计划表时，按当天的槽位改写 entry `战斗_入口`（悬赏试炼快速战斗）的五个选项；队列里没有这个任务就补上；关卡名不在 interface 的 case 里就整条跳过；选「固定」时不动（[#959][959]）                                                                                                                                                                                      | 保留原专项的计划表能力                                                     |
-| 活动         | 队列里有 `活动快速战斗_入口` 时查一次官网排期（`app/tools/common/game_calendar/stella.py`）：有活动就挪到悬赏试炼前，确实没有就摘掉，取不到数据就原样跑；队列里只剩活动任务时不摘空。`Info.IfActivityFirst`（默认开）开着且确认在活动期时，队列里没加也会自动补上                                                                                                                                     | 摘空会让引擎判「无法构建运行计划」；取不到数据时乱加会多跑一个不该跑的任务 |
-| 周常         | `星塔_入口_agent`（新版爬塔）挪到队尾；每周一次靠通用的 `Run.WeeklyOnceTasks`                                                                                                                                                                                                                                                                                                                         | 不在风味里记周                                                             |
-| 重试不补跑   | 声明了 `skip_on_retry_entries`：已确认的日常与挑战任务（活动快速战斗、悬赏试炼、新版爬塔、灾变防线等 15 个 entry）本次运行里成功过，重试不再补跑；失败、超时、没轮到的照跑。登录不列，重试重启游戏后仍要登录                                                                                                                                                                                          | 重跑已领完、已打完的只是白等；上游新增任务默认保留重跑                     |
-| 只适配桌面端 | 托管页控制方式一步顶部写明原因；引擎不拦 ADB                                                                                                                                                                                                                                                                                                                                                          | 模拟器端启动不了游戏                                                       |
-| 配置         | `MSSConfig` 与 `MaaFWConfig` 同形（只重写了 `Info.Name` 默认值）；`MSSUserConfig` 提供计划表与活动优先字段 `Info.PlanMode`（`ref("PlanConfig", …)`，默认 `Fixed`）、`Info.IfActivityFirst`。计划表类 `MSSPlanConfig` 在 `app/models/config/plan.py`，登记在 `PLAN_BOOK`，消费方是 `PLAN_CONSUMER_VALUES` 里的 `mss`。需要计划表的新风味要多做的步骤见操作指南 [需要计划表时](./develop.md#接入计划表) | —                                                                          |
-| 前端         | 托管页 `beforeControl` 挂「只支持桌面端」提示；账号页 `beforeTaskQueue` 挂计划表下拉、活动优先开关；`prepare` 预取计划表选项                                                                                                                                                                                                                                                                          | 独有区块按需加载                                                           |
-| 管理员权限   | 不需要原专项的「以管理员启动」：主程序 `AUTO-MAS.exe` 的清单是 `requireAdministrator`，Runtime、后端、worker、游戏一路继承                                                                                                                                                                                                                                                                            | 内置运行不再拉起外壳                                                       |
+| 入口 | 插入位置 | 处理条件 |
+|---|---|---|
+| `StartUp` | 队首 | 项目声明了启动任务。 |
+| `SwitchAccount` | 紧跟启动任务，缺启动任务时放在队首 | 生效资源为官服、`Run.LoginMode` 不是 `Mas`，且账号非空。账号写入切号任务第一个输入型选项的首个字段。 |
+| `Close1999` | 队尾 | 项目声明了关闭任务。 |
 
-## 检查清单（审查风味相关改动时）
+只勾选了受管任务时，剔除后没有普通任务，不会专门启动再关闭游戏。判断资源用控制器选择后的生效值，不能直接把留空的 `Info.Resource` 当成不支持切号。
 
-- `app/task/MaaFW/` 里有没有出现风味名字或按类型分支？
-- 新增的可选钩子 / 声明有没有写进 `MaaFW/tools/embedded/flavor.py` 的模块说明，且用 `getattr` 探测？
-- 前端描述对象里有没有布尔值？公共页面里有没有 `type === 'X'`？
-- 受管任务在前后端是不是同一组 entry？
-- 改了 `decorate_selection` 的地方，有没有返回新对象、按 entry 找任务、找不到时写日志？自动补任务有没有避开 `context.excluded_task_ids`？
+### 保存时遇到旧切号任务
 
-[959]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/959
-[973]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/973
-[1010]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1010
-[1012]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1012
-[1013]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1013
-[1023]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1023
-[1141]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1141
-[1163]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1163
-[1197]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1197
-[1296]: https://github.com/AUTO-MAS-Project/AUTO-MAS/pull/1296
+[保存入口](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/config_hooks.py#L41-L135)和运行时共用切号判据。有效切号实例须同时满足已勾选和目标账号非空。一个实例代表一个目标，即使内容相同也要按实例计数。
+
+| 有效切号数 | 保存行为 | 运行行为 |
+|---|---|---|
+| 0 | 移除残留的受管任务，保留已有账号字段。 | 根据 `Info.Id` 和资源判断是否补切号。 |
+| 1 | 把目标收进 `Info.Id`，移出队列。原账号不同且非空时写入备注。 | 若队列尚未整理，优先使用其中的唯一目标。 |
+| 至少 2，支持切号 | 保留切号项，保存时不追加拆分备注，普通编辑不能静默删掉这些实例。 | 报 `M9ASplitRequiredError`，先拆成多个账号。 |
+| 至少 2，不支持切号 | 移除受管任务，不替用户选一个目标。 | 不下发切号任务。 |
+
+### 登录、更新和失败判定
+
+`Run.LoginMode` 默认为 `Project`。选择 `Mas` 时，[B 服登录流程](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/login.py#L835-L900)需要 ADB、B 服资源、对应客户端 `com.shenlan.m.reverse1999.bilibili` 和 `Info.Id` 中的完整昵称。它在登录记录中匹配并复核昵称，不校验游戏 UID。遇到隐私提示或“正常进入”提示时，自动操作受全局 `IfAgreeBilibili` 开关限制。同名或识别结果有歧义时不能直接点击。
+
+匹配昵称时，双方都只保留汉字、ASCII 英文字母和数字，再做区分大小写的完整匹配。选定账号后返回 `M9AStartupTask`。账号执行器检查计划首项是否为公开的 `StartUp`，把剩余登录时限交给运行器。首项完成才记为登录成功。普通计划中切号失败会结束本轮，关闭游戏失败按非致命收尾处理。这两个判据和登录交接期间的首项失败处理各自独立。
+
+`Run.GameUpdateMode` 控制[官服游戏客户端更新](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/game_update.py#L147-L302)，与 [MFW 项目更新](./update.md) 分开。`Off` 是默认值，`Check` 在需要更新时提示手动处理，`AutoInstall` 才下载安装。仅检查官服资源和 `com.shenlan.m.reverse1999`，下载、安装各限 60 分钟。若本机 `versionCode` 高于官网包，跳过无法覆盖的更新，提示检查原渠道并继续托管。
+
+还有三处容易在复用通用逻辑时遗漏的[专项规则](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/rules.py#L45-L114)。
+
+- 五个需要手动定位的小游戏不供无人值守选择，分别是 `8bit`、`CritterCrash`、`MusesBoxStartParty`、`PreStormProtocolStart` 和 `CompleteInduction`。
+- “自定义兑换码”的“兑换码”输入为空时不使用字面量“占位”。其他正常输入仍按接口定义回落。
+- “自动深眠”和“自动醒梦”默认各 60 分钟。用户已保存的覆盖表优先，包括主动清空后的 `{}`。
+
+## MSS
+
+### 项目与计划表
+
+[项目判据](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/rules.py#L49-L121)接受 `mirrorchyan_rid` 为 `SSAH`，或项目名、GitHub 仓库名为 `MaaStellaSora` 或以 `MaaStellaSora-` 开头。`MaaStellaSora-Personal` 符合，`MaaStellaSoraX` 和只有组织名的地址不符合。识别为同一专项不改变各自的更新来源。
+
+`Info.PlanMode` 默认取 `Fixed`，悬赏试炼沿用队列里的选项。选择计划表后，字段保存 `MSSPlanConfig` 的 UID。[plan_slot](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/config_view.py#L381-L405) 取当天槽位的 `Key`。引用失效、没有关卡或项目已移除该关卡时，保留队列设置。槽位按 UTC+4 计算。
+
+| `Info.Mode` | 取值规则 |
+|---|---|
+| `ALL` | 使用 `ALL.Key`。 |
+| `Weekly` | 使用当天的星期分组，例如 `Monday.Key`。 |
+| `Rotate` | 按 `date.toordinal() % RotateDays + 1` 取 `DayN.Key`，轮换天数为 1 至 31。 |
+
+### 先套计划，再判断活动
+
+[账号执行器](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/account_run.py#L914-L1005)在工作线程运行 `mss_arrange_head`，需要活动排期时回到事件循环查询一次，再把结果交给工作线程中的 `mss_arrange_tail`。两段均使用[专项编排函数](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/arrange.py#L75-L302)。
+
+1. **悬赏试炼**使用 `战斗_入口`。有效计划可补入队列中缺少的悬赏试炼，即使原本没有选中任务。手动排了多份时只改第一份。关卡、是否跳过难度、难度、是否耗尽干劲和次数按项目支持的选项写入。未勾选或不在运行日的实例不因计划表而自动补回。
+2. **活动快速战斗**使用 `活动快速战斗_入口`。`Info.IfActivityFirst` 默认开启，控制的是是否自动补入。用户已经加入的活动任务仍会检查排期。没有可执行任务也没有计划时直接返回，不额外查询。
+3. **爬塔**使用 `星塔_入口_agent`。最后把全部爬塔实例移到队尾，保持它们之间的顺序。
+
+| 排期结果 | 队列已有活动任务 | 队列缺少活动任务 |
+|---|---|---|
+| `True` | 有悬赏试炼时，移到首个悬赏试炼之前。 | 开启活动优先且未排除时补入，排在悬赏试炼前。没有悬赏试炼时排在爬塔前。 |
+| `False` | 本轮去掉活动任务。若移除后队列为空，保留原任务。 | 不补入。 |
+| `None` | 保留用户安排。 | 不猜测活动状态，不补入。 |
+
+`None` 表示没有可靠排期。查询本身抛出异常时会报告计划构建失败。下例在安装了接口库及 MSS 专项的环境中直接传入排期结果，可以离线验证顺序。
+
+```python
+from maafw_interface.interface.models import MaaFWInterface
+from mss_adapter.arrange import mss_arrange_head, mss_arrange_tail
+from mss_adapter.rules import ACTIVITY_ENTRY, CLIMB_ENTRY, TRIBULATION_ENTRY
+
+project = MaaFWInterface.model_validate({
+    "interface_version": 2,
+    "name": "MaaStellaSora",
+    "task": [
+        {"name": "Tower", "entry": CLIMB_ENTRY},
+        {"name": "Daily", "entry": TRIBULATION_ENTRY},
+        {"name": "Event", "entry": ACTIVITY_ENTRY},
+    ],
+})
+messages = []
+state = mss_arrange_head(
+    project, ["Tower", "Daily"], {},
+    excluded_ids=frozenset(), plan_key=None, if_activity_first=True, log=messages.append,
+)
+assert state.probe_needed
+ids, _ = mss_arrange_tail(state, True, interface_model=project, log=messages.append)
+assert ids == ["Event", "Daily", "Tower"]
+```
+
+## 复核重试与新增规则
+
+M9A 和 MSS 都按明确列出的 `entry` 过滤本次运行中已经完成的任务，新增任务默认保留重试机会。M9A 的受管任务、MSS 的登录任务需要在重试中重新考虑。测试应包含同名多实例，并分别断言计划顺序、完成份数和周期写回。
+
+注意区分“项目主动停止任务”和“任务确实完成”。[当前运行器](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-runner/src/maafw_runner/core/runner/runner.py#L3906-L3928) 在部分 `StopTask` 路径中会同时填入 `completedTasks` 和 `projectStoppedTasks`。若项目保护逻辑拦停了尚未执行的后续任务，应同时检查两个字段和重试计划。相关边界见 [#2564](https://github.com/AUTO-MAS-Project/AUTO-MAS/issues/2564)。
+
+新增规则时，先用最小项目模型覆盖命中、未命中和重复实例，再用真实账号验证保存回读、取消和重试。改动涉及进程与依赖时，继续核对[运行环境](./runtime-env.md)中的 worker 边界。面板需要同步展示受管任务、不可选原因和计划引用，见[前端与交互](./frontend.md)。

@@ -71,4 +71,4 @@ Edit an account created by configuration import, or add one from the managed-scr
 
 ## For developers
 
-To give a project its own script identity or pre-run rules, see [Flavor Development](/en/developer/plugins/script-adapters/mfw/develop).
+To give a project its own script identity or pre-run rules, see [Developing an MFW adapter](/en/developer/plugins/script-adapters/mfw/develop).
