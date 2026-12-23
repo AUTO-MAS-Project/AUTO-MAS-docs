@@ -6,17 +6,44 @@
 
 ## 仓库一览
 
-| 项目 | 仓库 |
-| --- | --- |
-| 主程序 | [AUTO-MAS](https://github.com/AUTO-MAS-Project/AUTO-MAS) |
-| 文档站 | [AUTO-MAS-docs](https://github.com/AUTO-MAS-Project/AUTO-MAS-docs) |
-| 数据站前端 | [AUTO-MAS-data-center-frontend](https://github.com/AUTO-MAS-Project/AUTO-MAS-data-center-frontend)（私有） |
-| 数据站后端 | [AUTO-MAS-data-center-backend](https://github.com/AUTO-MAS-Project/AUTO-MAS-data-center-backend)（私有） |
-| 数据同步与插件 | `AUTO-MAS-Xxx` / `AUTO-MAS-<适配对象>-Adapter` |
+### 主程序与基础设施
+
+[AUTO-MAS-Project](https://github.com/AUTO-MAS-Project) 组织下的主程序及周边基础设施使用以下固定仓库名。
+
+| 项目                             | 仓库                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 主程序                           | [AUTO-MAS](https://github.com/AUTO-MAS-Project/AUTO-MAS)                                                   |
+| 后端运行环境管理                 | [AUTO-MAS-Runtime](https://github.com/AUTO-MAS-Project/AUTO-MAS-Runtime)                                   |
+| 安装向导                         | [AUTO-MAS-Setup](https://github.com/AUTO-MAS-Project/AUTO-MAS-Setup)                                       |
+| 文档站                           | [AUTO-MAS-docs](https://github.com/AUTO-MAS-Project/AUTO-MAS-docs)                                         |
+| 本地文档工作台                   | [AUTO-MAS-Docs-Forge](https://github.com/AUTO-MAS-Project/AUTO-MAS-Docs-Forge)                             |
+| 数据站前端                       | [AUTO-MAS-data-center-frontend](https://github.com/AUTO-MAS-Project/AUTO-MAS-data-center-frontend)（私有） |
+| 数据站后端                       | [AUTO-MAS-data-center-backend](https://github.com/AUTO-MAS-Project/AUTO-MAS-data-center-backend)（私有）   |
+| 插件开发模板                     | [AUTO-MAS-Plugin-Template](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Template)                   |
+| 插件仓库自动初始化               | [AUTO-MAS-Repository-Manager](https://github.com/AUTO-MAS-Project/AUTO-MAS-Repository-Manager)             |
+| 插件市场目录采集与发布           | [AUTO-MAS-Plugin-Index](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Index)                         |
+| MaaFramework 专项基础库          | [AUTO-MAS-MaaFW](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW)                                       |
+| 公开作业练度快照同步             | [AUTO-MAS-Copilot-Data](https://github.com/AUTO-MAS-Project/AUTO-MAS-Copilot-Data)                         |
+| 游戏停服维护时间采集             | [AUTO-MAS-Maintenance](https://github.com/AUTO-MAS-Project/AUTO-MAS-Maintenance)                           |
+| 托管脚本更新备用增量包           | [Auto-Mas-Updater-ReleaseOTA](https://github.com/AUTO-MAS-Project/Auto-Mas-Updater-ReleaseOTA)             |
+| GitHub Projects 与飞书派工台同步 | [AUTO-MAS-Workdata](https://github.com/AUTO-MAS-Project/AUTO-MAS-Workdata)                                 |
+
+### 插件仓库
+
+在组织内新建插件仓库时，打开 [AUTO-MAS-Plugin-Template](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Template)，选择 **Use this template** 创建公开仓库。仓库名统一使用 `auto-mas-plugin-<类别>-<名称>`。名称由小写英文字母和数字组成，多个单词之间用单个连字符 `-` 分隔。
+
+| 类别     | 用途     | 仓库示例                                                                                                             |
+| -------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `game`   | 游戏适配 | _[auto-mas-plugin-game-mumu](https://github.com/AUTO-MAS-Project/auto-mas-plugin-game-mumu)_                         |
+| `script` | 托管适配 | _[auto-mas-plugin-script-maa](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-maa)_                       |
+| `tool`   | 工具插件 | _[auto-mas-plugin-tool-running-overview](https://github.com/AUTO-MAS-Project/auto-mas-plugin-tool-running-overview)_ |
+| `suite`  | 插件集合 | _[auto-mas-plugin-suite-signflow](https://github.com/AUTO-MAS-Project/auto-mas-plugin-suite-signflow)_               |
+
+仓库名、PyPI 发行包名和插件 ID 并不强制要求统一。_例如，MAA 的仓库名为 `auto-mas-plugin-script-maa`，发行包名为 `auto-mas-maa-adapter`，插件 ID 为 `maa_adapter`。_ 发行包名和插件 ID 的声明方式见[声明包元数据](/developer/plugins/fundamentals/develop.md#声明包元数据)。
 
 ## 使用 AI 助手
 
-使用 AI 编程助手参与开发前，请先确认主仓库中存在并已加载 `.agents/skills/mas-skills/SKILL.md`，让 AI 遵循项目既定的工作流与规范。
+使用 AI 编程助手参与开发前，请先确认主仓库中存在并已加载 `.agents/skills/mas-skills/SKILL.md`，让 AI 遵循项目既定的工作流与规范。仓库职责见[仓库分工与 AI 助手](/developer/getting-start/agent-and-repository-rules.md)。
 
 ## Git 分支
 
@@ -36,7 +63,7 @@
 ### 3. 发行版分支（`release/<version>`）
 
 - **用途**：存放各个已发布版本的最新后端代码，由发版工作流自动创建。用户端的发行版软件会自动从对应分支拉取更新，实现后端功能与问题修复的热更新。
-- **规范**：在 `dev` 分支完成修复后，可通过 Cherry Pick 同步到对应的 `release/<version>` 分支。注意：**仅允许同步改动较小、且完全不涉及前端逻辑的纯后端修复**；将包含前端改动的提交 Cherry Pick 到发行版分支属于违规操作。
+- **规范**：在 `dev` 分支完成修复后，可通过 Cherry Pick 同步到对应的 `release/<version>` 分支。注意：**仅允许同步改动较小、且完全不涉及前端逻辑的纯后端修复**，且须保持 SDK 版本不变；将包含前端改动的提交 Cherry Pick 到发行版分支属于违规操作。
 
   _只要同一提交同时改动了前端路径（如 `frontend/`）与后端路径（如 `app/`），即视为包含前端逻辑。_
 
@@ -61,27 +88,27 @@
 
 ### 1. type（提交类型）
 
-| 类型 | 说明 |
-| --- | --- |
-| **feat** | 新功能（feature） |
-| **fix** | 修复 Bug |
-| **docs** | 文档修改（例如 README、使用/开发文档） |
-| **style** | 代码格式调整（不影响逻辑，如空格、缩进） |
-| **refactor** | 代码重构（既非新增功能，也非修复 Bug） |
-| **perf** | 性能优化 |
-| **test** | 新增或修改测试 |
-| **chore** | 杂项维护、依赖或工具配置调整 |
-| **build** | 影响构建流程或外部依赖的变更 |
-| **ci** | CI/CD 工作流配置修改 |
+| 类型         | 说明                                     |
+| ------------ | ---------------------------------------- |
+| **feat**     | 新功能（feature）                        |
+| **fix**      | 修复 Bug                                 |
+| **docs**     | 文档修改（_例如 README、使用/开发文档_）   |
+| **style**    | 代码格式调整（不影响逻辑，_如空格、缩进_） |
+| **refactor** | 代码重构（既非新增功能，也非修复 Bug）   |
+| **perf**     | 性能优化                                 |
+| **test**     | 新增或修改测试                           |
+| **chore**    | 杂项维护、依赖或工具配置调整             |
+| **build**    | 影响构建流程或外部依赖的变更             |
+| **ci**       | CI/CD 工作流配置修改                     |
 
 ### 2. scope（影响范围）
 
 1. **只修改单个文件时**：填写去掉扩展名后的文件名，保留原有大小写。
-   - 示例：修改 `logger.py` 时，使用 `logger`：
-     `fix(logger): 修改 logger 日志等级`
+   - _示例：修改 `logger.py` 时，使用 `logger`：_
+     _`fix(logger): 修改 logger 日志等级`_
 2. **修改多个文件时**：优先填写它们共同所属的**父目录名**；若跨越多个目录，则选择最能代表本次变更意图的业务模块名，不要把零散目录生硬拼在一起。
-   - 示例：修改 `app/api/a.py` 和 `app/api/b.py` 时，使用 `api`：
-     `fix(api): 修改 api 模块`
+   - _示例：修改 `app/api/a.py` 和 `app/api/b.py` 时，使用 `api`：_
+     _`fix(api): 修改 api 模块`_
 
 ### 3. subject（修改摘要）
 
@@ -105,7 +132,7 @@ feat(core): 改进数据库连接模块
 
 - 在 `## 摘要` 下用 1 至 4 条简明概括本次解决的问题与改动内容；如有对应 Issue，使用 `Closes #编号` 关联。
 - 按需补充实际执行的验证步骤和结果，未运行的检查请如实注明。
-- 涉及用户可见变化时，按[版本记录](#版本记录)补充更新日志碎片；普通 PR 请不要修改版本号或版本文件。
+- 涉及用户可见变化时，按[版本记录](/developer/getting-start/development-specifications.md#版本记录)补充更新日志碎片；主程序版本由发版工作流维护。改变 SDK 契约的普通 PR 按[SDK 契约变更](/developer/getting-start/develop.md#sdk-契约变更)声明 Core 开发版本并添加 `sdk-change`。
 
 ## 测试提交与维护规范
 
@@ -136,7 +163,7 @@ feat(core): 改进数据库连接模块
 
 ### 测试的修改、删除与治理
 
-- 当功能行为或公开接口调整时，同步更新对应的测试预期。如需删除已有测试，须说明原因（例如对应功能已移除、已被更强测试覆盖、用例重复或维护成本过高）及替代保障。
+- 当功能行为或公开接口调整时，同步更新对应的测试预期。如需删除已有测试，须说明原因（_例如对应功能已移除、已被更强测试覆盖、用例重复或维护成本过高_）及替代保障。
 - 遇到偶发失败的不稳定测试，应关联跟踪 Issue、明确负责人与复查日期并临时隔离，之后尽快修复、替换或移除。不要靠自动重试掩盖问题，也不要让长期跳过或 `xfail` 的用例无人跟进。
 - 优化测试时关注失败率、定位成本和运行耗时，不以测试行数或测试代码占比作为指标；耗时上升时优先排查慢测试与公共初始化开销。
 
@@ -146,7 +173,7 @@ feat(core): 改进数据库连接模块
 
 ## 版本记录
 
-日常 PR 涉及**用户可见的变化**时，请在 `changelog.d/` 目录下新增一条更新日志碎片，不要直接修改 `CHANGELOG.md`、`res/version.json` 或版本号。
+日常 PR 涉及**用户可见的变化**时，请在 `changelog.d/` 目录下新增一条更新日志碎片，不要直接修改 `CHANGELOG.md`、`res/version.json` 或主程序版本号。
 
 - **命名与格式**：文件名为 `<PR 号或分支名>.<分类>.md`。首行填写 `project: <项目键>`（仅 `dev` 分类可省略），正文用一句话描述用户能感知的变化（不超过 50 字），不加项目名前缀、PR 号、署名或内部实现细节。
 - **快捷生成**：在仓库根目录运行：

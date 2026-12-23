@@ -1,0 +1,32 @@
+sequenceDiagram
+ participant E as Electron
+ participant B as Python 后端
+ participant R as Runtime
+ E->>E: 保存执行决定，关闭取消入口
+ E->>B: 在原实例检查卸载和重载
+ B->>B: 先下游后上游，逐项记录结果
+ B-->>E: 返回执行回执
+ E->>B: 确认 update_restart
+ E->>R: 请求受控关停
+ R->>B: 其余启用实例执行退出钩子
+ B-->>R: 刷盘，另存执行后清单并退出
+ R-->>E: 核验退出、原备份和末次写入
+ break 逐项执行失败或核验未通过
+ Note over E,R: 禁止换入，核对同批备份和恢复条件
+ end
+ E->>E: 复查候选撤包状态
+ E->>R: 一次换入整批候选
+ R->>B: 按原操作编号启动，暂缓接单
+ B->>B: 先上游后下游，恢复启用并迁移配置
+ alt 验证通过
+ B-->>E: 返回逐项结果和业务就绪状态
+ E->>E: 提交环境，记录待放行
+ E->>R: 清理旧副本
+ E->>B: 恢复调度，核对接单状态
+ opt 回执不明
+ E->>B: 先查原实例，避免重复派发
+ end
+ else 验证失败
+ E->>R: 停止实例，核验备份和旧环境
+ Note over E,R: 先查撤包，安全后恢复同批环境和数据
+ end

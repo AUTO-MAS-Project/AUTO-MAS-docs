@@ -9,6 +9,8 @@ outline: false
 
 首次参与开发，请先完成[环境配置](/developer/getting-start/environment.md)并阅读[开发规范](/developer/getting-start/development-specifications.md)和[开发与调试](/developer/getting-start/develop.md)。环境准备就绪后，再根据需要继续阅读**主程序开发**或**插件开发**章节。
 
+了解桌面程序如何启动、更新和恢复，请阅读[启动与更新](/developer/core/startup.md)和[插件环境管理](/developer/core/plugin-environment.md)。编写插件时，可以从[最小源码插件](/developer/plugins/fundamentals/develop.md)开始。
+
 ## AUTO-MAS 开发者社区授权协议
 
 您通过任意方式提交代码到 **AUTO-MAS-Project** 下属任意仓库，即代表您理解并同意以下条款：
