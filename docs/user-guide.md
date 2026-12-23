@@ -74,6 +74,8 @@ AUTO-MAS 是一个脚本调度工具：像 MAA 这类原本需要手动启动、
 
 ②和③按用途选择，不需要依次导出。数据备份含明文敏感配置，不能代替报错日志包。
 
+③会将应用、桌面分身和 Runtime 的日志脱敏后保存为本地 ZIP，不会自动上传。若提示部分文件未导出，请记下文件名。反馈时先检查压缩包内容，再附上 ZIP、出错时间和操作步骤。
+
 [![高级设置中的数据备份与日志导出入口](/docs/img/tutorial-context-20261105-3c9448bdf/settings-exports.png)](/docs/img/tutorial-context-20261105-3c9448bdf/settings-exports.png)
 
 上图基于 **v5.8.0-beta.3 后续 dev（3c9448bdf）**，仅核对导出入口，没有执行导出。

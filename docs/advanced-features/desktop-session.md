@@ -4,8 +4,6 @@
 
 ## 会话模式与切换
 
-![执行会话设置](/docs/img/advanced-features/exection-session-settings.png)
-
 打开 **设置 → 功能 → 执行会话**，可以在两种会话模式之间切换：
 
 - **桌面分身**：使用当前 Windows 账户在独立的 Windows 子会话中运行，无需额外 Windows 账户。
@@ -41,6 +39,8 @@
 
 ## 桌面分身
 
+![桌面分身执行会话设置](/docs/img/advanced-features/exection-session-chind.png)
+
 ### 打开分身并运行任务
 
 1. 打开 **设置 → 功能 → 执行会话**，确认 **会话模式** 为 **桌面分身**。
@@ -75,6 +75,8 @@
 ## 本地多用户 {#local-rdp}
 
 本地多用户模式使用本机其他 Windows 账户通过 RDP 通道运行任务。在默认管理员前提下，具备管理员权限的通道账户会以最高权限启动执行器；标准账户仍以普通权限运行。
+
+![本地多用户执行会话设置](/docs/img/advanced-features/exection-session-local-rdp.png)
 
 ### 准备 RDP 环境
 
