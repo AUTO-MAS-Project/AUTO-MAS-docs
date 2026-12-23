@@ -8,7 +8,7 @@ date: 2026-08-27
 
 ## Desktop session
 
-**Conditional.** Turn off update takeover. If BetterGI is configured to run with administrator privileges, start AUTO-MAS as administrator.
+**Supported.** Use an administrator channel account for Local multi-user RDP.
 
 See the [Desktop Session compatibility table](/en/docs/script-guide/#desktop-session) for the applicable build and queue requirements.
 

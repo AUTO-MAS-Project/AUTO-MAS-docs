@@ -3,7 +3,7 @@
 基础用法跑通之后，可以再看看这些功能：
 
 - [模拟器管理](/docs/advanced-features/emulator) —— 登记一次模拟器，各托管的模拟器配置由 AUTO-MAS 统一填。用模拟器的话建议先配这个。
-- [桌面分身](/docs/advanced-features/desktop-session) —— 在独立的 Windows 桌面运行 PC 托管，按提示处理环境检测和连接问题。
+- [执行会话](/docs/advanced-features/desktop-session) —— 通过桌面分身或本地多用户在独立的 Windows 桌面运行 PC 托管，按提示处理环境检测和连接问题。
 - [推送通知](/docs/advanced-features/notification) —— 代理完了发消息到你的邮箱或手机。
 - [失败回放](/docs/advanced-features/failure-replay) —— 配置 OBS 回放缓存，在自动代理失败后从历史记录查看视频。
 - [游戏签到工具](/docs/advanced-features/game-sign) —— 自动完成各游戏社区的每日签到。

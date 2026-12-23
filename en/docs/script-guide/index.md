@@ -6,30 +6,28 @@ Your game is not in the list? See [General Scheduling](/en/docs/script-guide/gen
 
 ## Desktop Session compatibility {#desktop-session}
 
-Desktop Session is an experimental feature for Windows x64 desktop builds. The table reflects the development build at commit `be8ef6d5c`. Run emulator games and their managed scripts in the main session.
+Execution Sessions (Desktop Sessions / Local multi-user RDP) are an experimental feature for Windows x64 desktop builds and assume **AUTO-MAS runs as administrator by default** (only local development runs may be un-elevated). In Local multi-user RDP mode, workers for administrator channel accounts launch with highest privileges by default; standard accounts still run without elevation. The table reflects development commit `27b63dfde` and the matching plugin sources in the workspace. Run emulator games and their managed scripts in the main session.
 
-A queue can run in Desktop Session if every managed script meets the conditions below and its completion action is set to **Do nothing**. See the [Desktop Session guide](/en/docs/advanced-features/desktop-session) for startup and troubleshooting.
+Every managed script in a queue must meet the target session's conditions. When temporarily launching in **Desktop Sessions**, unsupported items can be confirmed for the main session or skipped. When temporarily launching in **Local multi-user RDP**, if any item is unsupported, nothing is dispatched and nothing is rerouted to the main desktop. See the [Execution Sessions guide](/en/docs/advanced-features/desktop-session) for startup and troubleshooting.
 
-| Managed script | Desktop Session | Conditions and notes |
-| --- | --- | --- |
-| [MAA](/en/docs/script-guide/maa#desktop-session) | Unsupported | Run in the main session. |
-| [MaaEnd](/en/docs/script-guide/maaend#desktop-session) | Conditional | Use a PC (Win32) controller. Run emulator tasks in the main session. |
-| SRC | Unsupported | Run in the main session. |
-| [M9A](/en/docs/script-guide/m9a#desktop-session) | Depends on the MFW controller | Run the usual ADB configuration in the main session. |
-| [MFW projects](/en/docs/script-guide/maafw#desktop-session) | Conditional | Use a Win32 controller. Run ADB and other controllers in the main session. |
-| [General scripts](/en/docs/script-guide/general#desktop-session) | Conditional | Use it for PC tasks only. If MAS launches the game, use an executable or URL. Keep emulator tasks in the main session even if the script starts the emulator itself. |
-| [ok-ww](/en/docs/script-guide/okww#desktop-session) | Supported | For the Wuthering Waves PC client. |
-| ok-nte | Supported | For the Neverness to Everness PC client. |
-| [HSR](/en/docs/script-guide/hsr#desktop-session) | Supported | Use March7thAssistant or SRA with the PC client. |
-| [BetterGI](/en/docs/script-guide/bettergi#desktop-session) | Conditional | Turn off update takeover. If BetterGI is configured to run with administrator privileges, start AUTO-MAS as administrator. |
-| Zenless Zone Zero One Dragon (ZZZ-OD) | Conditional | Start AUTO-MAS as administrator. The script's post-task shutdown is skipped in the desktop session. |
-| BAAH | Unsupported | Run in the main session. |
-| Whimbox | Conditional | Run AUTO-MAS as administrator. Requires the Desktop Session plugin API and Whimbox Adapter 0.1.2 or later. |
-| MSS | Unsupported | Run in the main session. |
-
-Windows verification used the same 0.1.2 wheel and the plugin manager to upgrade from 0.1.1 on two SDK 5.9.0b1 hosts. The host with the Desktop Session API supports session selection. The older host runs Whimbox in the main session and preserves the saved selection for a later host upgrade.
-
-On Windows 11, the elevated AUTO-MAS 5.9.0-beta.1 host (commit `46d8a148f`) ran adapter 0.1.2 with Whimbox App 2.0.6 and backend 3.1.5. Dispatching a single script or a queue from Desktop Session started the Whimbox backend in the child session. Starting a single script after restarting AUTO-MAS also used its saved session. A same-name process on the main desktop survived both task cancellation and disconnection. The game was not installed for this test.
+| Managed script | Desktop Sessions | Local multi-user RDP | Conditions and notes |
+| --- | --- | --- | --- |
+| [MAA](/en/docs/script-guide/maa#desktop-session) | Unsupported | Unsupported | Run emulator tasks in the main session. |
+| [MaaEnd](/en/docs/script-guide/maaend#desktop-session) | Conditional | Conditional | Requires a configured install path and the `PC - Foreground` controller. Run emulator tasks in the main session. |
+| SRC | Unsupported | Unsupported | Run emulator tasks in the main session. |
+| [M9A](/en/docs/script-guide/m9a#desktop-session) | Conditional | Conditional | Requires an imported project with a Win32 controller selected in the active run plan. Run the usual ADB configuration in the main session. |
+| [MFW projects](/en/docs/script-guide/maafw#desktop-session) | Conditional | Conditional | Requires an imported project with a Win32 controller selected in the active run plan. Run ADB and other controllers in the main session. |
+| MSS | Conditional | Conditional | Requires an imported project with a Win32 controller selected in the active run plan. Run ADB and other controllers in the main session. |
+| [General scripts](/en/docs/script-guide/general#desktop-session) | Unsupported | Unsupported | Only script adapter plugins currently support non-main execution sessions. Run general scripts in the main session. |
+| [ok-ww](/en/docs/script-guide/okww#desktop-session) | Supported | Supported | For the Wuthering Waves PC client. |
+| ok-nte | Supported | Supported | For the Neverness to Everness PC client. |
+| ok-ap | Supported | Unsupported | For the Azur Promilia PC client. Currently supports Desktop Sessions only. |
+| [March7thAssistant (M7A)](/en/docs/script-guide/hsr#desktop-session) | Supported | Supported | For the Honkai: Star Rail PC client. |
+| [SRA](/en/docs/script-guide/hsr#desktop-session) | Conditional | Conditional | Requires `cli` mode with `sra-cli.exe` and no custom arguments. The target account must have a matching v4 plan with cloud game, retry on failure, start game, and post-task action all disabled (for an already-open local game). |
+| [BetterGI](/en/docs/script-guide/bettergi#desktop-session) | Supported | Supported | For the Genshin Impact PC client. |
+| Zenless Zone Zero One Dragon (ZZZ-OD) | Supported | Supported | For the Zenless Zone Zero PC client. |
+| BAAH | Unsupported | Unsupported | Run emulator tasks in the main session. |
+| Whimbox | Supported | Supported | For the Infinity Nikki PC client. |
 
 ## Guide Index
 
