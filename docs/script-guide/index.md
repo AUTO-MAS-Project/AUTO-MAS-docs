@@ -22,7 +22,7 @@
 | [ok-ww](/docs/script-guide/okww#桌面分身) | 支持 | 支持 | 适用于鸣潮 PC 端。 |
 | ok-nte | 支持 | 支持 | 适用于异环 PC 端。 |
 | ok-ap | 支持 | 不支持 | 适用于蓝色星原：旅谣 PC 端。当前仅支持桌面分身。 |
-| [三月七小助手（M7A）](/docs/script-guide/hsr#桌面分身) | 支持 | 支持 | 适用于崩坏 · 星穹铁道 PC 端。 |
+| [三月七小助手（M7A）](/docs/script-guide/hsr#桌面分身) | 支持 | 支持 | 适用于崩坏 · 星穹铁道 PC 端。须使用本机 Windows 控制 |
 | [SRA](/docs/script-guide/hsr#桌面分身) | 有条件支持 | 有条件支持 | 须使用 `cli` 模式、`sra-cli.exe` 且无自定义启动参数；目标账户须有同名 v4 方案，并关闭云游戏、失败重试、启动游戏任务和完成后操作（仅运行已打开的本地游戏）。 |
 | [BetterGI](/docs/script-guide/bettergi#桌面分身) | 支持 | 支持 | 适用于原神 PC 端。 |
 | 绝区零一条龙（ZZZ-OD） | 支持 | 支持 | 适用于绝区零 PC 端。 |
