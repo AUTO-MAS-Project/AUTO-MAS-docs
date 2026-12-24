@@ -46,9 +46,9 @@ SRA 自己能管多账号，AUTO-MAS 也能管多账号，所以这里有两条�
 ### 方式一：用 AUTO-MAS 的多账号功能
 
 1. 打开 **AUTO-MAS**，进入 **托管管理**，单击 **新建托管** 并选择 **通用脚本** 以添加托管配置页。
-   ![SRA配置1](/docs/img/script-guide/March7thAssistan/AUTO-MAA-1.png)
+   ![SRA配置1](/docs/img/script-guide/sra/AUTO-MAA-1.png)
 2. 在弹出的窗口里选择选择**从模板创建**，然后单击 **确定**
-   ![SRA配置2](/docs/img/script-guide/March7thAssistan/AUTO-MAA-2.png)
+   ![SRA配置2](/docs/img/script-guide/sra/AUTO-MAA-2.png)
 3. 接着在新的窗口界面找到并选择 适用于SRAv2.14及以上版本的 **StarRailAssistant** 模板，并点击**使用此模板**。
 4. 稍后会打开托管配置页，如下图：
    ![SRA配置3](/docs/img/script-guide/sra/mas1.png)

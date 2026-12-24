@@ -1,12 +1,12 @@
 ---
 title: 三月七用户指南
-description: 在AUTO中调度三月七
+description: 在AUTO-MAS中调度三月七
 date: 2025-11-08
 ---
 
 # 三月七小助手用户指南
 
-## 在AUTO中调度三月七
+## 在AUTO-MAS中调度三月七
 
 ### 什么是 三月七小助手？
 
@@ -37,44 +37,31 @@ date: 2025-11-08
 :::
 
 1. 打开 `March7th Launcher.exe`，阅读并关闭三月七小助手的默认公告。
-![AUTO_MAS配置1](/docs/img/script-guide/March7thAssistan/March7thAssistan-1.png)
+![AUTO_MAS配置1](/docs/img/script-guide/M7A/M7A-1.png)
 
-2. 关闭 **三月七小助手**，打开**AUTO-MAS**，进入 **托管管理**，单击 **新建托管** 并选择 **通用脚本** 以添加托管配置页。
-![AUTO_MAS配置2](/docs/img/script-guide/March7thAssistan/AUTO-MAA-1.png)
+2. 在三月七小助手中按指引完成配置。
+![AUTO_MAS配置2](/docs/img/script-guide/M7A/M7A-2.png)
 
-3. 在弹出的窗口里选择选择**从模板创建**，然后单击 **确定**
-![AUTO_MAS配置3](/docs/img/script-guide/March7thAssistan/AUTO-MAA-2.png)
+3. 打开 `管理账号和轮流顺序` ，启用 `多账号轮流运行` ，并配置参与轮流的账号（只有单账号也要配）
+![AUTO_MAS配置3](/docs/img/script-guide/M7A/M7A-3.png)
 
-4. 接着在新的窗口界面找到并选择**三月七小助手的通用模板参考**，并点击**使用此模板**。
-![AUTO_MAS配置4](/docs/img/script-guide/March7thAssistan/AUTO-MAA-3.png)
+4. 打开 `设置->任务结束后` ，将 `任务完成后` 调整为 `退出` 。
+![AUTO_MAS配置4](/docs/img/script-guide/M7A/M7A-4.png)
 
-稍后会打开托管配置页，如下图：
-![AUTO_MAS配置4](/docs/img/script-guide/March7thAssistan/AUTO-MAA-4-1.png)
-![AUTO_MAS配置4](/docs/img/script-guide/March7thAssistan/AUTO-MAA-4-2.png)
+5. 打开 `设置->高级` ，启用 `免 UAC 运行` 。
+![AUTO_MAS配置5](/docs/img/script-guide/M7A/M7A-5.png)
 
-5. 在 **打开的托管配置页** 中的 **脚本根目录** 单击 **选择文件夹**，打开 三月七小助手 软件所在目录。
-![AUTO_MAS配置5](/docs/img/script-guide/March7thAssistan/AUTO-MAA-5.png)
-::: warning 下面那些路径别手动改
-选好脚本根目录之后，**脚本配置** 一栏的各个路径会自动填好。模板已经帮你配对了，不清楚每项是什么意思就别动它，改错了代理会各种出问题。
+6. 关闭三月七小助手，在AUTO-MAS的托管管理中添加三月七小助手专项。
+![AUTO_MAS配置6](/docs/img/script-guide/M7A/AUTO-MAS-1.png)
+
+7. 在专项配置中选择安装目录并按需配置。
+::: tip 自动查找
+一般自动查找都可以找到三月七小助手的安装目录，若定位失败，请通过选择目录手动定位三月七小助手的位置并点击一次检查更新。
 :::
+![AUTO_MAS配置7](/docs/img/script-guide/M7A/AUTO-MAS-2.png)
 
-6. 选择完 三月七小助手 的目录以后会自动修正**脚本配置**一栏的路径，无需手动选择。同时我们需要点击右下方的保存按钮
-![AUTO_MAS配置6](/docs/img/script-guide/March7thAssistan/AUTO-MAA-6.png)
-
-7. 点击**添加账号**，需要自己给添加的账号进行命名（在账号名称一栏输入你想要的账号名称（这仅仅只是个命名而已）），同时点击右上方的**创建账号**按钮
-![AUTO_MAS配置7](/docs/img/script-guide/March7thAssistan/AUTO-MAA-7.png)
-
-8. 找到刚刚创建的账号，点击**编辑**，进入**通用脚本**配置界面
-![AUTO_MAS配置8](/docs/img/script-guide/March7thAssistan/AUTO-MAA-8.png)
-
-9. 找到右上方的**通用配置**并点击，当出现正在配置通用脚本配置的界面并唤醒三月七小助手的时候，说明已经可以正常配置通用脚本了
-![AUTO_MAS配置9](/docs/img/script-guide/March7thAssistan/AUTO-MAA-9.png)
-
-10. 当配置完**三月七小助手**以后点击**保存配置**，然后再次点击**保存修改**就完成了对**三月七小助手**的在MAS内的全部配置
-![AUTO_MAS配置10](/docs/img/script-guide/March7thAssistan/AUTO-MAA-10.png)
-
-11. 如果需要全自动定时启动**三月七小助手**请查阅 [调度队列](/docs/task-scheduler)
-
-现在立刻马上就要切换账号的功能？你可以试试[StarRailAutoLogin: 一个在AUTO-MAS项目中使用的崩坏：星穹铁道自动登录脚本](https://github.com/Alirea10/StarRailAutoLogin)
-
-未完待续.....
+8. 按需创建用户并调整配置。
+::: tip 关于上游任务
+除非您清晰的知道您在干什么，否则请保持上游任务为默认的 `完整运行` 。
+:::
+![AUTO_MAS配置8](/docs/img/script-guide/M7A/AUTO-MAS-3.png)
