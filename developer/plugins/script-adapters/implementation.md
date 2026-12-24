@@ -2,6 +2,36 @@
 
 宿主通过 L3 账号展开任务和 L4 账号执行任务调用托管任务，后文分别简称 L3 和 L4。插件分别在托管级、账号级提供检查、准备、执行和收尾行为，各层职责见[任务执行流程](/developer/core/scheduling.md#任务执行流程)。
 
+## 托管配置类
+
+托管配置继承 `ScriptEntry`，账号集合用 `collection(<账号配置类>)` 收窄。配置类名和已持久化字段名保持稳定，字段按[配置框架](/developer/core/config.md)声明。
+
+```python
+from pydantic import Field
+from auto_mas_core import ConfigCollection, ScriptEntry, UserEntry, collection
+
+
+class <账号配置类>(UserEntry):
+    <声明账号分组和字段>
+
+
+class <托管配置类>(ScriptEntry):
+    users: ConfigCollection[<账号配置类>] = collection(<账号配置类>)
+    <声明托管分组和字段>
+```
+
+`game` 由基类提供，托管与账号分别使用 `GameBinding`、`AccountGameBinding`。需要收窄选择范围时覆写字段定义，使用引用约束和校验器；显隐通过配置的 `ui(...)` 或字段 `@ui_visibility(...)` 提供，设备期望见[模拟器期望](/developer/plugins/script-adapters/capabilities.md#模拟器期望)。
+
+## 账号配置类
+
+账号配置继承 `UserEntry`，通过 `info` 提供名称、启用状态、配置来源、计划表引用等基础信息。配置来源字段使用 `UserConfigMode`，保留已保存的中文取值。新账号补齐与保存行为见[加载与保存](/developer/plugins/script-adapters/implementation.md#加载与保存)。
+
+`info.config_path` 是原生配置所在目录的只读投影，具体专项按自身来源规则提供。读取接口不承担创建目录、补队列或修复外部配置的隐式写入。
+
+## 计划配置类
+
+计划配置继承 `PlanEntry`，在 `ScriptTypeDecl.plan_type` 登记；无计划表时填 `None`。账号通过已有 `info.plan_id` 或专项声明的引用字段关联计划。配置类名属于持久化契约，不能以重命名代替数据迁移。
+
 ## 任务基类 | TaskBase
 
 `TaskBase` 定义于 `app/task/lifecycle.py`，为 L2、L3 和 L4 提供共用的执行、异常处理和收尾机制。L3 `UserExpander` 和 L4 `ModeWorker` 都继承该基类，插件通过它们接入任务执行。
@@ -87,7 +117,7 @@ from auto_mas_core.adapters.script import UserExpander
 
 
 class <账号展开任务类>(UserExpander[<托管配置类>]):
-    def build_worker(self, user, config):
+    def build_worker(self, user, config, *, device=None):
         workers = {
             TaskMode.AUTO_PROXY: <自动代理账号执行任务类>,
             TaskMode.SCRIPT_CONFIG: <配置编辑账号执行任务类>,
@@ -97,6 +127,7 @@ class <账号展开任务类>(UserExpander[<托管配置类>]):
             expander=self,
             user=user,
             config=config,
+            device=device,
         )
 ```
 
@@ -111,13 +142,13 @@ L3 基类提供以下属性，可以直接使用，无需自行实现：
 - `script_info`：当前托管运行节点。
 - `task_info`：本次任务根节点。
 - `context.params`：当前托管运行节点携带的任务参数。
-- `game_session`：宿主提供的游戏会话，使用方法见[游戏会话](#游戏会话)。
+- `device`：L2 显式传入的 `DeviceHandle | None`。借用者不释放父层资源，使用方式见[设备句柄](/developer/plugins/script-adapters/implementation.md#设备句柄)。
 
 需要扩展构造方法时，保留父类初始化：
 
 ```python
-def __init__(self, script, config) -> None:
-    super().__init__(script=script, config=config)
+def __init__(self, script, config, *, device=None) -> None:
+    super().__init__(script=script, config=config, device=device)
     <建立本次托管运行需要的状态>
 ```
 
@@ -153,54 +184,23 @@ async def <阶段方法名>(self) -> None:
   - `prepare`：托管检查通过后、账号派发之前调用，准备共用配置和运行资源。
   - `finish`：本次托管收尾时调用，恢复托管级临时修改、保存结果并释放共用资源。进入托管检查后即可能调用，需要处理准备尚未完成的情况。
 
-### 延后选择设备
-
-L2 通常在执行 L3 前，根据托管配置的 `game.game_id` 和 `game.device_id` 订阅游戏实例及设备实例。插件需要先确认存在可运行账号，再占用游戏设备时，可以将 `defer_game_session` 设为 `True`，由 L3 主动调用 `select_game_session()` 完成选择。
-
-```python
-class <账号展开任务类>(UserExpander[<托管配置类>]):
-    defer_game_session = True
-
-    async def prepare(self) -> None:
-        <确认本次需要执行的账号和共用配置>
-        await self.select_game_session()
-```
-
-- `defer_game_session`：基类默认值为 `False`；设为 `True` 时，L2 只传入游戏会话，延后订阅托管配置中指定的游戏实例和设备实例。
-- `select_game_session()`：可以直接使用，无需自行实现。根据托管配置完成游戏和设备订阅，设备占用等待和订阅失败会在该调用位置发生。
-
 ### 账号派发
 
-基类默认按运行清单逐个处理账号。已有基类实现，可以扩展能力，普通逐账号执行可以直接继承。
+基类按运行清单逐账号取得配置锁，解析绑定，构造并等待 L4 完整收尾，随后释放本轮独立取得的游戏资源和账号锁。托管资源仍由 L2 持有，账号选择其他设备不会提前归还托管设备。
 
 ```python
 async def dispatch_users(self, users: tuple[<账号运行节点类型>, ...]) -> None:
-    <根据托管需求划分账号批次>
-    await super().dispatch_users(<需要逐个执行的账号运行节点元组>)
+    <按专项需要处理当前清单>
+    await super().dispatch_users(<继续逐个执行的账号运行节点元组>)
 ```
 
-需要在同一轮同时使用多个账号配置时，可以使用基类提供的 `lock_user_group()`。该方法取得一组真实账号配置锁，过滤已删除、已替换或不满足运行条件的账号，并在退出时释放。
+基类只提供标准逐账号流程。绝区零等专项需要批量锁定、分组或一轮上游启动结算多个账号时，在自己的插件内覆写通用方法，并负责锁、订阅及结果收尾，不向基类添加成组协议。
 
-```python
-async with self.lock_user_group(<不同账号的运行节点元组>) as locked:
-    <使用 locked 中的运行节点与已锁配置执行本批任务>
-```
+### 停止与必要收尾
 
-- `locked`：由 `(<账号运行节点>, <已锁账号配置>)` 组成的元组。
-- **执行范围**：分组中需要使用不同的真实账号，`default` 共享节点不能参与。插件自定义成组执行时，需要在锁作用域内完成任务及相应收尾。
+停止沿任务等待链传播。正常完成后的可选更新、环境确认等长操作放在可取消的主流程末尾；取消后不启动下一项可选工作。外部作业停止、实际退出等待、配置保存和恢复归 `finish()` 或执行器必要收尾。框架保证同一轮收尾只执行一次，重复停止等待同一次收尾完成。
 
-### 提前响应停止 | on_stop_requested
-
-**即将移除**：该钩子及 L2 的提前停止通知已列入清理计划。相关插件将把正常完成后才执行的更新、环境确认等可选长操作移至可取消的主流程，外部操作停止、退出等待及必要资源回收统一在 `finish()` 等收尾阶段处理，由宿主等待收尾完成。
-
-用户停止任务时，L2 在向 L3 送达取消之前调用此方法。基类仅提供空钩子，需要提前通知外部工作停止时自行实现。
-
-```python
-def on_stop_requested(self) -> None:
-    <设置插件持有的停止标记>
-```
-
-该方法只执行轻量同步操作，可能被多次调用。耗时的资源清理放在 `finish()` 中。
+收到停止请求、取消等待或超时，不表示外部服务作业、线程或进程已经退出。释放设备和配置锁之前，插件须确认本层外部工作不再继续运行或写入。
 
 ## L4 账号执行任务
 
@@ -237,12 +237,13 @@ L4 基类保存以下属性，可以直接使用，无需自行实现：
 - `script_info`：当前托管运行节点。
 - `task_info`：本次任务根节点。
 - `context.params`：当前账号运行节点携带的参数。
+- `device`：L3 显式传入的 `DeviceHandle | None`，可能是托管原句柄，也可能来自账号独立订阅。
 
 需要扩展构造方法时，保留父类初始化：
 
 ```python
-def __init__(self, expander, user, config) -> None:
-    super().__init__(expander=expander, user=user, config=config)
+def __init__(self, expander, user, config, *, device=None) -> None:
+    super().__init__(expander=expander, user=user, config=config, device=device)
     <建立本次账号执行需要的状态>
 ```
 
@@ -272,194 +273,83 @@ async def <阶段方法名>(self) -> None:
   - `prepare`：账号检查通过后调用，为本次脚本运行或配置会话准备数据和资源。
   - `finish`：账号执行收尾时调用，结束关联进程，恢复临时配置并释放资源。进入账号检查后即可能调用，需要处理准备尚未完成的情况。
 
-## 游戏会话
+## 设备句柄
 
-`GameSession` 负责管理一次托管运行中的游戏和设备订阅。调用方通过会话取得订阅，使用会话保存的控制器、设备标识和票据执行操作，结束后再由会话统一退订。[游戏订阅](/developer/plugins/game-adapters/framework.md#游戏订阅)的准备、等待和恢复由宿主与设备控制器执行。
+`DeviceHandle` 是操作方法与凭据的薄封装。它保存控制器、设备 UID 和本次订阅票据，调用时补入对应参数；不解析配置、不切换账号目标、不维护订阅引用计数，也不自动取得任务上下文里的票据。
 
-游戏会话由宿主创建，以下示例中的 `<游戏会话>` 均表示已有的会话实例。主动管理订阅时，按照[主动订阅与回收](#主动订阅与回收)组织调用；使用任务框架预先订阅的会话时，见[使用预订阅会话](#使用预订阅会话)。
+### 使用传入的设备
 
-### 会话上下文
-
-#### 托管运行节点 | script
-
-会话通过此属性访问本次托管的运行节点，记录订阅等待、运行状态和回收失败等信息。可以直接使用，无需自行实现。
+L3 从 L2 接收 `device`，L4 从 L3 的构造参数接收 `device`。正常设备操作直接调用句柄方法，无需取出属性再拼接调用。
 
 ```python
-<托管运行节点> = <游戏会话>.script
+async def prepare(self) -> None:
+    if self.device is None:
+        raise ValueError("<当前任务需要完整游戏与设备绑定>")
+
+
+async def main_logic(self) -> None:
+    await self.device.open()
+    <调用上游公开入口>
+    await self.user_info.set_state(status="完成")
 ```
 
-#### 托管配置 | config
+`None` 是否影响业务由接收层决定。不需要设备的任务可以继续执行；配置编辑和只读查看始终收到 `None`，不为这些模式订阅或打开游戏。
 
-会话通过此属性读取托管级游戏和设备绑定，作为未指定账号覆盖时的订阅目标。宿主创建会话时传入本次已锁托管配置。可以直接使用，无需自行实现。
+- **游戏操作**：`open()`、`close()`、`show()`、`hide()`、`minimize()`、`maximize()`。
+- **模拟器操作**：`open(package=None)`、`launch_app(package)`、`open_store()`、`delete_instance()`、`install_app(path)`。
+- **受控设置**：`read_settings()`、`write_settings(changes, expected)`、`save_settings(changes, expected)`、`capture_baseline()`、`apply_stable_mode()`。
 
-```python
-<托管配置> = <游戏会话>.config
-```
+句柄只转发调用，具体支持范围和参数、结果、异常由控制器契约决定。新建多开没有既有设备身份，通过模拟器控制器的 `create_instance()` 调用。品牌专有功能留在对应插件内部。
 
-#### 模拟器任务期望 | expect
+### 订阅归属
 
-会话订阅模拟器设备时，将此属性交给控制器准备设备环境。默认值为 `None`，表示没有额外任务期望。可以直接使用，无需自行实现。
+L2 持托管非级联 X 锁，并在自动代理绑定完整时为 L3 取得托管游戏及设备；L3 持账号级联 X 锁，为独立选择的账号取得设备，再构造 L4。
 
-```python
-<游戏会话>.expect = <模拟器任务期望或 None>
-```
+- 账号 `"-"`：传 `None`。
+- 账号 `"@parent"`：传 L2 已交给 L3 的同一个句柄；父句柄为 `None` 时继续传 `None`。
+- 账号独立选择且配置完整：传 L3 本轮取得的句柄。
+- 账号选择信息不完整：不订阅，传 `None`。
 
-需要调整期望时，在订阅设备之前赋值，已经取得的订阅不会因该属性赋值而重新准备。任务框架根据插件的 `expect_builder` 声明自动填写此属性，声明方式见[模拟器期望](/developer/plugins/script-adapters/capabilities.md#模拟器期望)。
+L4 只借用参数，不释放 L2/L3 的资源。L3 等 L4 及其必要收尾完成后，释放账号独立订阅，再解账号锁；L2 等 L3 完整结束后，释放托管订阅，再解托管锁。父设备不会因下层选择其他目标而被切换或提前释放。
 
-### 游戏与设备订阅
+### 自行申请设备
 
-#### 订阅游戏与设备 | select
-
-调用方通过此方法按配置取得游戏和设备订阅，实现[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)中的游戏订阅、设备等待和设备环境准备。可以直接使用，无需自行实现。
-
-```python
-await <游戏会话>.select(owner=<账号配置或 None>)
-```
-
-- `owner=`：指定本次订阅是否使用账号覆盖，默认值为 `None`。
-  - `None`：使用会话 `config` 中的托管级游戏和设备绑定。
-  - `<账号配置>`：插件允许账号覆盖，且账号配置指定了游戏时，使用该账号的游戏和设备绑定；否则沿用托管级绑定。
-
-会话先判断绑定是否可用，再取得游戏控制器及订阅票据，刷新设备列表，并订阅指定设备。目标与当前订阅一致时复用，目标变化时先回收原订阅。设备被其他任务占用时，会话等待设备空闲，等待可以取消；其他订阅错误向调用方抛出。
-
-没有选择游戏或当前不支持游戏绑定时，会话回收已有订阅并返回。本地游戏未指定设备时，仅在存在唯一可用设备的情况下自动选定。订阅失败或被取消时，可能已经取得部分资源，负责管理会话的调用方仍需执行回收。
-
-#### 游戏控制器 | control
-
-订阅游戏成功后，通过此属性取得对应的设备控制器，再调用它提供的设备操作方法。可以直接使用，无需自行实现。
+开发者自定义功能需要额外设备时，在实际申请层配对管理。使用同一本次任务根 `self.task_info.uid`，游戏票据由本次调用取得，设备操作用返回句柄。
 
 ```python
-<设备控制器或 None> = <游戏会话>.control
-```
+from auto_mas_core.host.core import GameManager
 
-尚未取得游戏订阅或已经回收时为 `None`。控制器的具体能力由游戏适配插件实现，通用方法见[设备操作](/developer/plugins/game-adapters/implementation.md#设备操作)，模拟器扩展见[模拟器控制器类](/developer/plugins/game-adapters/implementation.md#模拟器控制器类)。
 
-#### 游戏与设备标识 | game_uid、device_uid
-
-调用方通过以下属性确认当前订阅的游戏和设备。可以直接使用，无需自行实现。
-
-```python
-<游戏实例 UID 或 None> = <游戏会话>.game_uid
-<设备实例 UID 或 None> = <游戏会话>.device_uid
-```
-
-尚未取得对应订阅或已经回收时为 `None`。调用设备操作时使用 `device_uid`；只取得游戏订阅而未订阅具体设备时，不能据此执行设备操作。标识随会话切换更新，应在执行操作时读取当前值。
-
-#### 订阅票据 | ticket
-
-会话通过此属性提供当前游戏订阅的操作资格，调用需要票据的控制器方法时传入。可以直接使用，无需自行实现。
-
-```python
-<游戏订阅票据或 None> = <游戏会话>.ticket
-```
-
-票据由会话在订阅时取得，退订时归还并清空；尚未订阅或已经回收时为 `None`。设备标识、控制器和票据必须来自当前同一次订阅。
-
-#### 选择状态 | selected
-
-通过此属性判断会话是否已经调用过 `select()`，可以直接使用，无需自行实现。
-
-```python
-<是否已调用过选择方法> = <游戏会话>.selected
-```
-
-初始值为 `False`，进入 `select()` 后设为 `True`，回收订阅后也不会重置。未选择游戏或订阅失败时也可能为 `True`，判断能否操作设备时仍需查看控制器、设备标识和票据。
-
-### 模拟器操作入口 | emulator
-
-当前订阅的是模拟器设备时，通过此属性取得绑定了设备标识和票据的模拟器操作入口。可以直接使用，无需自行实现，该入口借用现有订阅，不会另外订阅设备。
-
-```python
-<模拟器操作入口或 None> = <游戏会话>.emulator
-```
-
-当前控制器不是模拟器，或尚未订阅具体设备时为 `None`。直接调用模拟器控制器的方法时，仍可使用 `control`、`device_uid` 和 `ticket`，调用方式见[主动订阅与回收](#主动订阅与回收)。
-
-### 回收订阅
-
-#### 回收账号覆盖 | release_account
-
-账号任务结束后，调用此方法回收本次账号覆盖的订阅，完成[订阅流程](/developer/plugins/game-adapters/framework.md#订阅流程)中的设备退订和游戏退订。可以直接使用，无需自行实现。
-
-```python
-await <游戏会话>.release_account()
-```
-
-本次使用账号覆盖时，该方法调用 `release()` 回收当前订阅；未使用账号覆盖时，保留托管级订阅。回收后不会立即重新订阅托管绑定，下次调用 `select()` 时再根据配置取得所需订阅。
-
-#### 回收当前订阅 | release
-
-调用方结束本次游戏使用时，通过此方法回收会话当前持有的全部订阅，无论该订阅来自托管绑定还是账号覆盖。可以直接使用，无需自行实现。
-
-```python
-await <游戏会话>.release()
-```
-
-会话在需要时先关闭模拟器，再退订游戏并触发设备设置恢复，最后清空当前控制器、游戏标识、设备标识和票据。没有持有票据时直接返回。
-
-回收发生普通异常时，会话记录日志、将托管运行节点标记为异常，并设置 `cleanup_failed`，不重新抛出该回收异常。设备恢复失败的材料由游戏管理机制保留，供后续恢复使用，规则见[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)。
-
-#### 回收时关闭模拟器 | close_emulator_on_release
-
-需要在结束本次订阅时一并关闭模拟器，可以设置此属性。默认值为 `False`，可以直接使用，无需自行实现。
-
-```python
-<游戏会话>.close_emulator_on_release = <回收订阅时是否关闭模拟器>
-```
-
-设为 `True` 且当前订阅了模拟器设备时，`release()` 先尝试关闭模拟器，再退订游戏；关闭等待上限为 30 秒。关闭失败时仍会尝试退订，该属性在退订前重置为 `False`。当前没有票据时，`release()` 直接返回，不执行关闭。
-
-#### 回收失败状态 | cleanup_failed
-
-调用方通过此属性确认本次会话是否发生过回收失败，任务框架据此记录托管结果。可以直接使用，无需自行实现。
-
-```python
-<是否发生过回收失败> = <游戏会话>.cleanup_failed
-```
-
-初始值为 `False`，`release()` 捕获普通回收异常时设为 `True`，后续订阅不会自动清除此标记。回收失败不会直接改写已经完成的账号任务结果。
-
-### 主动订阅与回收
-
-自行负责会话订阅的执行流程，需要将订阅和设备使用放在 `try` 中，在 `finally` 中回收。这样即使订阅只完成了一部分，或设备操作失败、执行被取消，也会进入回收流程。
-
-```python
-session = <已有游戏会话实例>
-try:
-    await session.select(owner=<账号配置或 None>)
-    await session.control.<设备操作方法>(
-        session.device_uid,
-        ticket=session.ticket,
-    )
-finally:
-    await session.release()
-```
-
-- `owner=`：省略或传入 `None` 时使用托管级绑定，传入账号配置时按覆盖能力选择账号绑定。
-- `<设备操作方法>`：需要使用指定设备和订阅票据的控制器方法，按当前控制器支持的能力调用。
-
-该示例用于配置已指定所需游戏和设备的情况。未取得具体设备订阅时，应按任务需要处理，不直接执行设备操作。会话只管理订阅及设备环境，任务自行启动的脚本进程等资源仍由任务自身收尾。
-
-### 使用预订阅会话
-
-游戏和设备的订阅与回收由任务调度自动管理。L2 为 L3 订阅托管配置中指定的游戏和设备，并在该任务完整收尾后回收订阅。L3 基类为使用账号独立绑定的 L4 完成订阅与回收，其余 L4 沿用托管级绑定。延后托管级订阅的用法见[延后选择设备](#延后选择设备)。
-
-L3 和 L4 访问同一个游戏会话，通常直接使用已经取得的控制器、设备和票据执行操作：
-
-```python
-session = <游戏会话访问表达式>
-await session.control.<设备操作方法>(
-    session.device_uid,
-    ticket=session.ticket,
+control, ticket = await GameManager.subscribe(
+    <游戏实例 UUID>,
+    subscriber_id=self.task_info.uid,
 )
+try:
+    handle = await control.subscribe_device(
+        ticket,
+        <设备实例 UUID>,
+        "<本次用途>",
+        <设备期望或 None>,
+    )
+    await handle.open()
+    <完成本层实际工作并等待外部作业退出>
+finally:
+    await GameManager.unsubscribe(ticket)
 ```
 
-- `<游戏会话访问表达式>`：根据当前任务层级选择。
-  - `self.game_session`：在 L3 中访问。
-  - `self.expander.game_session`：在 L4 中访问。
-- `<设备操作方法>`：调用当前控制器实际支持的操作，方法说明见[设备操作](/developer/plugins/game-adapters/implementation.md#设备操作)及[模拟器控制器类](/developer/plugins/game-adapters/implementation.md#模拟器控制器类)。
+游戏票据已取得而设备准备失败时，也必须归还游戏订阅。退订可能恢复临时设置，取消期间仍须完整等待本层必要收尾。借用父句柄不进入这段独立申请流程。
 
-未接入游戏管理时，任务可能没有游戏会话；调用设备操作前，需要确保当前任务已成功订阅所需设备。框架提供的订阅由对应任务层负责回收，插件通常不需要再次调用 `select()`、`release_account()` 或 `release()`，各层职责见[任务执行流程](/developer/core/scheduling.md#任务执行流程)。
+### 票据与任务身份
+
+任务根 UUID 标识本轮任务归属，单次游戏订阅票据标识一次取得的资格。两者职责不同。同根互斥申请被框架拒绝，不能通过重复订阅父层设备取得第二份句柄；配置应写 `"@parent"` 或显式传递已有句柄。
+
+直接访问控制器的带票据方法时，必须显式传票。任务上下文持有票据不等于方法会自动取票：
+
+```python
+await handle.control.close(handle.device_uid, ticket=handle.ticket)
+```
+
+它与 `await handle.close()` 使用同一凭据。句柄属性用于对接确实需要这些凭据的专项方法，常用操作直接调用句柄方法即可。冲突和等待规则见[订阅冲突](/developer/plugins/game-adapters/framework.md#订阅冲突)。
 
 ## 运行结果与日志
 
@@ -516,7 +406,7 @@ await self.record_user_state(
 
 ## 异常与取消
 
-宿主通过[任务基类](#任务基类-taskbase)处理异常和取消，并执行收尾。`on_crash()` 和 `final_task()` 已有基类实现，通常通过 `finish()` 补充托管任务清理即可。确需扩展这些方法时，需要继承并将基类实现补充完整。
+宿主通过[任务基类](/developer/plugins/script-adapters/implementation.md#任务基类-taskbase)处理异常和取消，并执行收尾。`on_crash()` 和 `final_task()` 已有基类实现，通常通过 `finish()` 补充托管任务清理即可。确需扩展这些方法时，需要继承并将基类实现补充完整。
 
 ```python
 async def on_crash(self, exc: BaseException) -> None:
@@ -536,3 +426,33 @@ async def final_task(self) -> None:
 主流程和收尾分别提交各自产生的配置暂存。插件应在 `main_logic()` 或 `prepare()` 中提交主流程修改，并在 `finish()` 中提交恢复与收尾修改。
 
 L4 基类默认在取消时将账号节点标记为已取消。需要按插件结果规则保留账号最后状态时，可以在 L4 类上将 `mark_user_cancelled` 设为 `False`，并自行完成结果记录。
+
+## 配置动作与资源变更
+
+配置来源使用 `UserConfigMode`：`SCRIPT`、`USER`、`DIRECT` 沿用 `脚本`、`用户`、`直控` 的持久值。插件通过配置字段及信号处理创建、保存、复制、导入和删除，不再新增专项配置钩子。
+
+### 原生配置动作
+
+托管和账号提供 `action.edit_native`、`action.view_native`、`action.import_native`，由配置 UI 提示声明显隐与可用性。编辑和查看复用原生配置任务及其保存、关闭、超时和离页收尾；导入通过 `@trigger_field("action.import_native")` 绑定所属配置处理器。
+
+导入时持有 `lock_native_import()`，用 `native_import_directory(shared=...)` 确认目标范围，覆盖前归档。前端用通用配置动作或面板 `runAction` 触发，不另建专项导入路由。
+
+### 加载与保存
+
+历史迁移在业务配置激活前的升级边界执行。资源预热归插件生命周期或明确的配置新增、字段变化信号；需要加载与新增都处理时区分 `init_add` 和运行时 `add`，不假定任意字段初始化时配置已经全部就绪。
+
+单字段规则写在校验器，多字段输入转换、密码加密、任务快照整理及异步准备由配置覆写 `update()` 承接，最后复用基类提交。耗时准备放在短配置事务之前，提交前复核期间依赖的配置与外部状态。字段信号只在值改变后发送，同值保存不会触发，不能用它替代所有保存前转换。
+
+新账号资源在账号集合的运行时 `add` 中准备，确需创建成功后才处理的行为登记 `on_commit()`；后置准备失败时反馈真实失败，不能当作新账号已自动撤销。默认任务队列在新增、项目导入或相关配置变化时补齐；只改变外部文件的导入流程需显式调用补齐，普通查询不隐式写配置。
+
+### 整套托管复制
+
+运行时 `add` 的 `event.add_arguments` 保存本次新增的原始传参快照，包括 `payload`、`regenerate_uuids` 和显式 `source_uid`。快照在暂存时取得，不受之后修改输入对象影响，也不持久化。
+
+宿主按来源托管复制通用数据并调整来源账号到新账号的目录名；专项按同一事件处理自身项目和载荷，不依赖其他信号接收者先执行。普通新增和加载不复制来源目录。新托管只复用 MFW 项目与整套托管复制分别处理，前者不复制来源账号或整套配置。
+
+### 删除与事务
+
+删除前的占用检查及必须提前完成的处理注册到所属集合的 `register_remove_guard()`。在对象仍可读取时捕获后续资源信息，通过 `remove` 信号登记成功后的额外清理；提交前的外部变更按实际需要登记 `on_rollback()`。
+
+删除整个托管不会逐个触发账号删除守卫和移除信号，托管删除处理需一并捕获全部账号资源。直接删除账号、删除托管和停用或卸载移除配置类型均须覆盖，避免漏清理或重复清理。成功回调失败时配置已提交，应报告失败并保留恢复依据，不能声称配置自动回退。

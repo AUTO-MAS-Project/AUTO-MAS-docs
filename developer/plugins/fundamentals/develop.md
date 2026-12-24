@@ -4,7 +4,9 @@
 
 ## 建立源码项目
 
-宿主扫描工作目录与源码根目录下的 `plugins/`。从主仓根目录启动后端时，可以把自己的插件项目放在这里。以插件 ID 为 `hello_demo` 的项目为例：
+新建插件仓库时，按[插件仓库命名规范](/developer/getting-start/development-specifications.md#插件仓库)选择类别和名称。本地项目目录可以使用插件 ID。
+
+宿主扫描工作目录与源码根目录下的 `plugins/`。从主仓根目录启动后端时，可以把自己的插件项目放在这里。_以插件 ID 为 `hello_demo` 的项目为例：_
 
 ```text
 plugins/
@@ -41,7 +43,9 @@ dependencies = ["auto-mas-core<Core 包版本要求>"]
 - `requires-python`：匹配目标宿主的 Python 版本。
 - `dependencies` 声明 `auto-mas-core` 和其他实际依赖。SDK 版本要求以实测过的版本为准。 [插件包版本演进规则](/developer/getting-start/develop.md#插件包版本)
 
-下面的示例使用 Python 3.12。将 `<Core 包版本要求>` 替换为实际验证过的 SDK 版本要求。
+_下面的示例使用 Python 3.12。_ 请在项目根目录创建 `README.md`，按[自述文件](/developer/plugins/fundamentals/publish.md#自述文件)填写市场信息。先在主仓查看 `plugins/auto_mas_core/pyproject.toml` 中的 `[project].version`。复现某个 SDK 上的问题时，也可以从主仓检出相应的 [SDK 标签](/developer/getting-start/build-and-publish.md#sdk-开发修订)进行联调。
+
+_以下以 `5.10.0b2.dev6` 为例，请替换为本次验证所用的 SDK 版本。_
 
 ```toml
 [build-system]
@@ -55,7 +59,7 @@ description = "AUTO-MAS 最小插件示例"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 keywords = ["auto-mas-plugin", "auto-mas-id:hello_demo"]
-dependencies = ["auto-mas-core<Core 包版本要求>"]
+dependencies = ["auto-mas-core==5.10.0b2.dev6"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -80,7 +84,7 @@ where = ["src"]
            logger.info("hello_demo 已停用")
    ```
 
-2. **导出类与协议版本**：在 `src/hello_demo/__init__.py` 将类导出为 `PLUGIN`。
+2. **导出插件类**：在 `src/hello_demo/__init__.py` 将类导出为 `PLUGIN`。
 
    ```python
    from .plugin import Plugin as PLUGIN

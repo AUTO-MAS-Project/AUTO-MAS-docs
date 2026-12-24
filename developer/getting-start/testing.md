@@ -13,7 +13,7 @@ AUTO-MAS 的本地测试与校验分为四层，你可以按改动范围选用�
 
 ### 适用范围
 
-适合可在确定环境下验证的后端行为，例如配置读写、API 请求与响应、调度状态流转、路径校验、插件加载与配置解析等。
+适合可在确定环境下验证的后端行为，_例如配置读写、API 请求与响应、调度状态流转、路径校验、插件加载与配置解析等。_
 
 提交到 `dev` 的 PR 会自动在 Windows 和 Ubuntu 上运行全量 Pytest（CI 会先准备好锁定版本的插件发行包），具体配置见 [Python 测试工作流](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/workflows/python-tests.yml)。
 
@@ -67,7 +67,7 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 
 ### 适用范围
 
-适合通过界面验证前后端协作的场景，例如页面跳转、配置保存与失败回滚、队列编辑、历史记录筛选以及 WebSocket 断线重连；Windows 桌宠窗口交互由 `@mascot` 用例覆盖。更多细节见主仓 [前端测试说明](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/frontend/TESTING.md)。
+适合通过界面验证前后端协作的场景，_例如页面跳转、配置保存与失败回滚、队列编辑、历史记录筛选以及 WebSocket 断线重连_；Windows 桌宠窗口交互由 `@mascot` 用例覆盖。更多细节见主仓 [前端测试说明](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/frontend/TESTING.md)。
 
 目前面向 `dev` 的 PR 在 CI 中主要校验 E2E 启动器、测试配置隔离与种子数据（详见 [前端检查工作流](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/workflows/format-check.yml)），具体的端到端场景由开发者在本机按改动范围挑选执行。
 
@@ -125,7 +125,7 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 
 ### 运行方法
 
-开始前，请先完成 [Playwright 运行方法](#运行方法-1) 中的依赖准备，确保系统已安装 PowerShell 7（`pwsh`），并提前在 AUTO-MAS 中配好可正常运行的托管与启用账号（若托管关联了计划或模拟器，也需一并配好）。
+开始前，请先完成 [Playwright 运行方法](/developer/getting-start/testing.md#运行方法-1) 中的依赖准备，确保系统已安装 PowerShell 7（`pwsh`），并提前在 AUTO-MAS 中配好可正常运行的托管与启用账号（若托管关联了计划或模拟器，也需一并配好）。
 
 1. **运行单个目标**
 
@@ -167,3 +167,22 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 - **隔离边界与真实影响**：默认隔离模式只复制目标所需的配置和数据，并清理副本中的账号通知设置；但脚本、游戏与模拟器运行在你的真实环境中，**可能会修改游戏状态或消耗资源**。批量运行要求每个目标独立隔离；如确需就地排查，请参照上文 E2E 调试方式使用专用数据目录。
 - **并发锁与收尾**：同一台机器同一时间只能运行一个 `@real`（由机器级锁控制）。如果中途强杀进程导致锁残留，请先确认真实测试进程已全部退出后再清理锁文件。用例结束后应等待任务终止、确认运行时恢复空闲，并只关闭本次测试启动的模拟器；若无法确认收尾状态，须在结果中保留异常信息以便人工排查。
 - **提交脱敏证据**：按[测试提交与维护规范](/developer/getting-start/development-specifications.md#pr-验证记录)填写命令、commit SHA、环境与结果，附上审核后的摘要关键字段与精选截图。提交前务必检查并剔除个人账号信息、敏感路径和凭据，不要直接上传完整报告。更多交接约定见 [mas-e2e](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-e2e/SKILL.md)。
+
+## 插件及运行环境验证
+
+1. **源码联调**。从插件中心启用本地项目，检查配置、服务、重载和退出。验证发行包前，将同 ID 源码移出扫描范围。
+2. **发行包验证**。在目标 SDK 上检查 wheel 的入口、依赖和资源。复验发布结果时，从实际发行源下载并核对文件摘要。见[合规检查](/developer/plugins/fundamentals/compliance.md)。
+3. **旧配置迁移**。使用隔离的历史数据副本，对照升级前后的托管、账号、游戏绑定和启用状态。重新启动，确认迁移结果已经保存。
+4. **桌面端联调**。使用配套的桌面包、Runtime、安装程序和插件，分别验证首次与普通启动、插件批量变更、整包升级和同 SDK 热更新。按操作编号核对交接前后的记录，检查失败时恢复的数据和下一次启动结果。
+
+验证[启动与更新](/developer/core/startup.md)和[插件批量变更](/developer/core/plugin-environment.md#插件批量变更)时，重点核对以下结果。
+
+| 验证场景 | 核对内容 |
+| --- | --- |
+| 启动修复与市场补装 | 临时移出后保留 UID、配置和启用意图。再次启动不会自动补回。手动补装后沿用原登记，必需项缺失时阻断启动。 |
+| 升级和卸载共用下游 | 对照单项和批量操作的钩子顺序、调用次数及清理范围。共享下游只处理一次，停用项保持停用。 |
+| 旧实例拆卸后中断 | 核对执行前备份未被覆盖。恢复同批的三个完整目录，复查撤包状态并验证原插件是否可用。 |
+| 整包升级或热更新后启动失败 | 整包升级保留新版主程序和 SDK，热更新恢复原源码并跳过失败提交。两者均核对数据恢复结果。 |
+| 提交后放行回执丢失 | 核对接单状态和定时任务恢复起点，确认没有回退已提交的环境、重复运行开机队列或重复派发任务。 |
+
+记录平台、主程序版本、源码提交、SDK 及实际制品。测试构建、开发修订和发行版的结果按[验收时点](/developer/getting-start/build-and-publish.md#配套插件验收)分别记录。

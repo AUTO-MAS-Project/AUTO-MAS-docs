@@ -17,6 +17,32 @@ class <插件类>(BasePlugin):
         return <服务结果>
 ```
 
+### 服务类型契约
+
+_例如，以下插件提供一个根据名称生成问候语的服务。_ 服务名中带有版本，调用方按完整名称取得方法。
+
+```python
+from auto_mas_core import BasePlugin
+
+
+class PLUGIN(BasePlugin):
+    provides_services = {"demo.greeter.v1.hello": "hello"}
+
+    def hello(self, name: str) -> str:
+        return f"你好，{name}！"
+```
+
+在主仓根目录运行以下命令。将 `../demo-greeter` 换成提供方的项目目录。
+
+```powershell
+uv run --locked python scripts/plugin_contracts.py generate ../demo-greeter
+uv run --locked python scripts/plugin_contracts.py check ../demo-greeter
+```
+
+生成器静态读取类体中的 `provides_services` 和方法签名。`api.pyi` 提供服务的调用类型，`services.json` 记录服务名、方法及签名，`py.typed` 表明包提供类型信息。发布时将这些文件包含在 wheel 中。修改服务后重新生成，在 CI 中使用 `check` 检查生成结果是否仍与实现一致。
+
+调用方在类型检查期间引用服务协议，运行时通过宿主提供的注册表[取得服务](/developer/plugins/fundamentals/host-capabilities.md#调用其他插件的服务)。
+
 ## 接口声明
 
 ### FastAPI 路由

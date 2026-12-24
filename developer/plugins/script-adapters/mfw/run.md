@@ -1,6 +1,6 @@
 # 运行
 
-自动代理有两份容易混淆的名单。宿主在受理时确定本轮有哪些账号。专项在轮到某个账号时，再把它的任务快照解析为运行计划。排查“账号没跑”先看前者，排查“账号跑了但少做了一项”先看后者。各包的边界见[总体架构](./architecture.md)。
+自动代理有两份容易混淆的名单。宿主在受理时确定本轮有哪些账号。专项在轮到某个账号时，再把它的任务快照解析为运行计划。排查“账号没跑”先看前者，排查“账号跑了但少做了一项”先看后者。各包的边界见[总体架构](/developer/plugins/script-adapters/mfw/architecture.md)。
 
 ## 从队列到账号
 
@@ -17,9 +17,9 @@
 
 | 专项 | 管理器 | 账号执行类 |
 | --- | --- | --- |
-| 通用 MFW | [`MaaFWEmbeddedManager`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/manager.py) | [`MaaFWPluginAutoProxyTask`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/account_run.py) |
-| M9A | [`M9AManager`](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/manager.py) | [`M9AAccountRun`](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/account_run.py) |
-| MSS | [`MSSManager`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/manager.py) | [`MSSAccountRun`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/account_run.py) |
+| 通用 MFW | [`MaaFWEmbeddedManager`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-maafw/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/manager.py) | [`MaaFWPluginAutoProxyTask`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-maafw/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/account_run.py) |
+| M9A | [`M9AManager`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-m9a/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/manager.py) | [`M9AAccountRun`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-m9a/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/account_run.py) |
+| MSS | [`MSSManager`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-mss/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/manager.py) | [`MSSAccountRun`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-mss/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/account_run.py) |
 
 管理器通过 [`UserExpander.resolve_user` 和 `can_run_user`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/188ed773a38a32e36d99a60b96b91c0dd3f7eaa9/app/task/user_expander.py) 核对账号身份并初筛。等待账号排他锁期间和取锁成功后，`_current_owner` 会重新检查对象身份、启用状态和剩余天数。即使 UUID 相同，配置对象已替换也要跳过。展示名称取自已受理的节点，软删除后不再读旧配置的名称。
 
@@ -27,7 +27,7 @@
 
 ## 任务快照
 
-账号的 `Task.TaskSnapshot` 是保存队列及选项的 JSON 字符串。以下是解析后的示例，假设项目中存在名为 `Daily` 的任务。
+账号的 `Task.TaskSnapshot` 是保存队列及选项的 JSON 字符串。_以下是解析后的示例，假设项目中存在名为 `Daily` 的任务。_
 
 ```json
 {
@@ -42,8 +42,8 @@
 ```
 
 - `taskOrder`、`taskChecked` 和 `taskOptions` 分别记录实例顺序、勾选状态和选项。第一份沿用任务名，之后使用 `<任务名>__MAS_DUP__<随机后缀>`。解析时先用完整字符串匹配任务名，避免把任务名自带的分隔符当作副本标记。
-- `keepUnchecked` 为真时，取消勾选的实例留在队列供用户再次启用。示例中的第二份不运行，`taskLabels` 只给它起显示名，不影响项目更新匹配或执行时的任务名。
-- `taskSchedules` 按实例保存本机运行日，ISO 星期 1 至 7 对应周一至周日。示例中的第一份仅在周一、三、五运行。七天全选、空表或无效值按不限制处理。
+- `keepUnchecked` 为真时，取消勾选的实例留在队列供用户再次启用。_示例中的第二份不运行，`taskLabels` 只给它起显示名，不影响项目更新匹配或执行时的任务名。_
+- `taskSchedules` 按实例保存本机运行日，ISO 星期 1 至 7 对应周一至周日。_示例中的第一份仅在周一、三、五运行。_ 七天全选、空表或无效值按不限制处理。
 - MFAA 的 `repeatable`、`repeat_count` 和同名任务可以展开为重复实例，上限 99。工作进程接收按顺序展开的计划，每个实例单独处理失败。
 - 每日、每周、每月仅一次按**任务名**记账。同一轮内同名的周期任务最多安排一次，见 [`filter_period_once_tasks`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/runner/plan_transforms.py)。
 - 项目改名或删除任务后，队列里保留失效项，运行时跳过并写入总览。其余任务成功仍可显示完成，代理报告会标出失效任务并将该账号计入未完成。
@@ -66,21 +66,21 @@
 - 自定义模板存放在托管级 `Task.Templates`，同一托管的账号共用，不写入项目目录。执行端只读取账号快照。
 - 保存模板去掉失效、受管任务及密码值。同名不覆盖。模板中部分任务失效时显示数量，全部失效时仍可删除。
 - 从同托管其他账号导入时，保留当前账号的前置任务，跳过失效及受管任务，不带入密码值或全局选项。
-- 外壳导入返回实际保存的队列。共享 Kit 的 `snapshot_privacy` 隐藏口令和旧密文，面板根据 `maskedGlobalInputs` 区分隐藏原值与用户主动清空。详见[外壳配置导入与问题包](./shell-import-and-issue-report.md)。
+- 外壳导入返回实际保存的队列。共享 Kit 的 `snapshot_privacy` 隐藏口令和旧密文，面板根据 `maskedGlobalInputs` 区分隐藏原值与用户主动清空。详见[外壳配置导入与问题包](/developer/plugins/script-adapters/mfw/shell-import-and-issue-report.md)。
 
 ## 运行计划
 
 专项根据项目接口、控制器、资源和账号选项构建计划。共享解析库的 [`run_plan.py`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/runner/run_plan.py) 提供 `resolve_run_selection` 和 `build_maafw_run_plan`。
 
 1. 运行、预览与保存时沿用同一套控制器和资源选择规则。托管资源留空时按控制器回落。
-2. `deep_merge_pipeline_override` 逐层合并对象，数组和标量由后值覆盖。比如两个选项分别修改同一节点的识别参数和动作参数，两组字段都要保留。
+2. `deep_merge_pipeline_override` 逐层合并对象，数组和标量由后值覆盖。_比如两个选项分别修改同一节点的识别参数和动作参数，两组字段都要保留。_
 3. select 忽略私有扩展 `default`。字符串输入留空时通常回落到项目接口的默认值，专项可通过 `no_default_fallback_inputs` 指定需下发空串的字段。数字或布尔输入无效时跳过相应覆盖并告警。多选数量不满足 `min_count` 或 `max_count` 时抛出 `MaaFWCheckboxCountError`。
 4. 保存过的 case 在项目更新后失效时，`describe_stale_option_values` 生成提示，运行计划回退到可用默认值。缺少导入文件或扫描目录时查看加载告警。扫描目录链接越出项目时跳过该选项，越界导入仍会被拒绝。
 5. ProjectInterface 的 `agent.timeout` 只影响连接预算。正数 `T` 按 `max(T, 36) + 30` 秒计算，未填、零或负数按 600 秒。连接后仍受任务和本次计划时限约束。非数字的固定 `agent.identifier` 会加实例后缀，数字端口保留原值。
 
 ## 启动 worker 并收集结果
 
-专项通过 `maafw.runner.v1.plan_*` 的 `start`、`poll`、`stop`、`close` 操作提交、轮询、停止和关闭作业。[宿主进程内的 `MaaFWPlanRun`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-runner/src/maafw_runner/host/plan_run.py) 通过 Agent 环境服务借用[运行环境](./runtime-env.md)。
+专项通过 `maafw.runner.v1.plan_*` 的 `start`、`poll`、`stop`、`close` 操作提交、轮询、停止和关闭作业。[宿主进程内的 `MaaFWPlanRun`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-runner/src/maafw_runner/host/plan_run.py) 通过 Agent 环境服务借用[运行环境](/developer/plugins/script-adapters/mfw/runtime-env.md)。
 
 1. runner 使用选定解释器启动 `python -m maafw_runner.core.runner.worker`，通过**标准输入**发送编码后的 job。入口 [`worker.py`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-runner/src/maafw_runner/core/runner/worker.py) 在收到单个路径参数时也能读取并清除兼容 job 文件。正常启动不需要在磁盘上寻找 job。
 2. Windows 优先通过独立命名管道传回事件。管道初始化失败或平台不支持时由标准输出承载协议事件。标准错误流单独收集。worker 连上控制器后会先尝试截图，避免项目在第一项任务中读到空的 `cached_image` 或无效的分辨率。
@@ -136,19 +136,19 @@
 `Run.RunTimesLimit` 在新建托管中默认为 3，包含首次尝试。专项依据 `judge_attempt` 等判定结果选择是否重试、是否重置客户端。
 
 - 需要重启客户端时，只关闭由本次运行启动的游戏或模拟器，清理连接信息后再启动。每次尝试单独记录日志。账号级任务前后脚本各执行一次。
-- 非周期任务通常重新运行。M9A 和 MSS 分别通过 [`M9A_SKIP_ON_RETRY`](https://github.com/AUTO-MAS-Project/AUTO-MAS-M9A-Adapter/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/rules.py) 和 [`MSS_SKIP_ON_RETRY`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MSS-Adapter/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/rules.py) 列出可跳过的 entry。先把完成结果中的任务名映射回 entry，再判断下一次计划。启动和登录类任务可能需要重做。
+- 非周期任务通常重新运行。M9A 和 MSS 分别通过 [`M9A_SKIP_ON_RETRY`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-m9a/blob/7250306b13fae6fe225a9c1b104a07c3c271aee2/src/m9a_adapter/rules.py) 和 [`MSS_SKIP_ON_RETRY`](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-mss/blob/63302e896ebaedc968afcae332e721145f5e893f/src/mss_adapter/rules.py) 列出可跳过的 entry。先把完成结果中的任务名映射回 entry，再判断下一次计划。启动和登录类任务可能需要重做。
 - 环境不可用、架构不符或命中停服维护、需要更新客户端等信号时，重复尝试通常没有意义。资源加载失败另走修复判断，清理旧载荷残留且视图确实切换后可额外尝试一次。
 
 ## 关键任务、收尾任务、不可选任务
 
-解析库的 [`MaaFWPlanRules`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/interface/plan_rules.py) 用普通数据在预览和计划构建之间共享规则。专项提供自己的规则表，通用项目可以使用空表。具体编排见[专项规则与扩展](./flavor.md)。
+解析库的 [`MaaFWPlanRules`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/interface/plan_rules.py) 用普通数据在预览和计划构建之间共享规则。专项提供自己的规则表，通用项目可以使用空表。具体编排见[专项规则与扩展](/developer/plugins/script-adapters/mfw/flavor.md)。
 
 | 字段 | 键与效果 |
 | --- | --- |
 | `abort_round` | 以任务 entry 为键，将失败提示写入 `abortRoundMessage`。失败或单任务超时即结束本轮，再由账号执行类判断重试 |
 | `nonfatal` | 以 entry 为键，将说明写入 `nonFatalMessage`。这类收尾任务失败、超时或打转时留证据，不单独触发整轮重试。用户停止、整轮超时、信号和游戏启动失败优先处理 |
 | `unselectable` | 以 entry 为键，预览显示 `unselectableReason`。已有实例仍可删除，运行时在专项编排前剔除 |
-| `no_default_fallback_inputs` | 以选项名和字段名组成的二元组指定留空时不套用默认值的字符串输入，例如 M9A 的自定义兑换码 |
+| `no_default_fallback_inputs` | 以选项名和字段名组成的二元组指定留空时不套用默认值的字符串输入，_例如 M9A 的自定义兑换码_ |
 
 ## 停服维护与需要更新信号
 
@@ -184,7 +184,7 @@ Win32 控制器使用托管级 `Game.Hotkeys` 保存与默认值不同的 PI `ho
 | `.project.log` | 项目 agent 自写日志的本次增量，按项目关联账号的已知密码处理 |
 | 失败截图 | 各次尝试的截图留在历史附件，失败通知最多带 4 张。中途失败、最终成功时不推送失败截图 |
 
-PI 中声明 `password: true` 的输入在账号快照里以带 `mas-dpapi:` 前缀的密文保存。[日志脱敏模块](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/run_redaction.py) 只替换已知且长度至少为 4 的密码值。更短的值、未声明的敏感项和项目原始 `debug/maafw.log` 可能仍含明文。提交问题包前请人工复查，见[外壳配置导入与问题包](./shell-import-and-issue-report.md)。
+PI 中声明 `password: true` 的输入在账号快照里以带 `mas-dpapi:` 前缀的密文保存。[日志脱敏模块](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/run_redaction.py) 只替换已知且长度至少为 4 的密码值。更短的值、未声明的敏感项和项目原始 `debug/maafw.log` 可能仍含明文。提交问题包前请人工复查，见[外壳配置导入与问题包](/developer/plugins/script-adapters/mfw/shell-import-and-issue-report.md)。
 
 ## 回归入口
 

@@ -25,6 +25,24 @@ vp run build
 
 如果改动涉及 Electron 或打包配置，建议优先下载对应提交的验证包实测。其他 PR 验证方式可参考[测试与验证](/developer/getting-start/testing.md)和[主仓 CI 检查说明][ci-skill]。
 
+## SDK 开发修订
+
+改变 SDK 契约的 PR 按[SDK 契约变更](/developer/getting-start/develop.md#sdk-契约变更)声明目标。合入 `dev` 后，「CI 构建产物」按顺序分配开发修订号并回写。一次回写包含多次分配时，以实际写入 Core 的最终版本构建。
+
+插件开发者可以通过主仓的 `sdk/v<SDK 版本>` 标签定位验收宿主。_例如，`sdk/v5.10.0b2.dev6` 对应开发修订，`sdk/v5.10.0b2` 对应发行 SDK。_ 选择标签后，使用其指向的提交完成本轮验收。
+
+## 配套插件验收
+
+![从宿主 PR 联调到发行 SDK 验收](/developer/core/diagrams/release.svg)
+
+| 时点 | 验收内容 |
+| --- | --- |
+| 宿主 PR 合入前 | 使用测试构建的 wheel 验证契约、安装、升级和失败恢复。 |
+| CI 写入开发修订后 | 按实际 SDK 验证并发布配套预发布包。从发行源重新下载同一份 wheel，核对 SHA-256，并验证已安装版本可以升级。 |
+| 准备发版时 | 工作流将 SDK 同步为主程序版本的 PEP 440 写法，去掉开发修订。用发行 SDK 复验真实配套包、预置插件、迁移所需插件和旧配置升级。 |
+
+分别记录开发修订和发行 SDK 的结果。缺少实际发行文件时，保留待验收项。具体检查方法见[合规检查](/developer/plugins/fundamentals/compliance.md)。
+
 ## 维护者发版
 
 主程序发版由维护者在 GitHub Actions 分两步手动触发：先运行[准备发版][prepare-release]生成发版 PR，审核合并后再运行[构建并发布应用程序][build-app]，由 CI 自动完成构建、签名、创建 GitHub Release 与多渠道分发。
@@ -64,7 +82,7 @@ vp run build
 
 ### 3. 已发布版本的后端热更新
 
-已安装的发行版会通过 Runtime 跟踪自身对应的 `release/<版本>` 分支，继续沿用安装包内的前端。
+已安装的发行版会通过 Runtime 跟踪自身对应的 `release/<版本>` 分支，继续沿用安装包内的前端。实际暂存提交的 SDK 必须与当前 SDK 一致，具体流程见[后端热更新](/developer/core/startup.md#后端热更新)。
 
 - **纯后端小范围修复**：先合入 `dev`，再按[主仓分支规范][branch-rules]通过 Cherry Pick PR 同步到对应 `release/<版本>` 分支，避免带入无关改动。
 - **涉及前端或 Electron 的修复**：无法通过热更新下发，必须随新的桌面包发布；若需推出新版本号的补丁，请从该发布线最新的正式版分支重新走完准备与发布流程。
