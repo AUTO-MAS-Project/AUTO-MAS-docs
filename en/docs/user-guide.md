@@ -74,6 +74,8 @@ Two things worth remembering for when something goes wrong:
 2. In **Backup and export**, use the button on the right of the **Export a data backup** row to back up or migrate configuration, marked ②.
 3. To report an error, find **Export a log archive** in the same section and use the button on the right of that row, marked ③.
 
+The log export saves redacted application, desktop session and Runtime logs in a local ZIP. Nothing is uploaded automatically. Review the archive before sharing it. Include the time of the error, steps to reproduce it and any files listed as missing.
+
 Choose ② or ③ for your purpose; there is no need to run both. A data backup contains sensitive configuration in plaintext and must not replace a diagnostic log package.
 
 [![Data backup and log export entries in Advanced settings](/docs/img/tutorial-context-20261105-3c9448bdf/settings-exports.png)](/docs/img/tutorial-context-20261105-3c9448bdf/settings-exports.png)
