@@ -2,11 +2,7 @@
 
 Execution Sessions run supported PC games and managed scripts on a separate Windows desktop. You can watch the game in the preview window and keep using the mouse and keyboard on your main desktop. This feature is still experimental—if you run into any bugs, feel free to contact the developers!
 
-The steps below follow **dev (2576fed4f)**.
-
 ## Session modes and switching
-
-![Execution Session settings](/docs/img/advanced-features/exection-session-settings.png)
 
 Go to **Settings → Function → Execution sessions** to switch between two session modes:
 
@@ -43,6 +39,8 @@ Run emulator games and their managed scripts in the main session. See the [Deskt
 
 ## Desktop Sessions
 
+![Desktop Session execution session settings](/docs/img/advanced-features/exection-session-chind.png)
+
 ### Open a session and run tasks
 
 1. Go to **Settings → Function → Execution sessions** and make sure **Session mode** is set to **Desktop Sessions**.
@@ -78,6 +76,8 @@ The preview window toolbar lets you switch control mode, adjust **Session volume
 
 Local multi-user RDP runs tasks under other local Windows accounts through separate RDP channels. Under the default admin premise, workers for administrator channel accounts launch with highest privileges; standard accounts still run without elevation.
 
+![Local multi-user RDP execution session settings](/docs/img/advanced-features/exection-session-local-rdp.png)
+
 ### Prepare the RDP environment
 
 1. Go to **Settings → Function → Execution sessions**, and switch **Session mode** to **Local multi-user RDP**.
@@ -105,6 +105,7 @@ Inside the local multi-user preview window, you can switch between **MAS managed
 
 ::: info First-time use
 Typically, the first time a game runs under another user channel, it will often treat it as a **new device sign-in** and require you to sign in manually once. Some games may also recompile shaders.
+
 :::
 
 When exiting AUTO-MAS, local multi-user tasks stop: MAS-managed sessions are signed out, while manually managed sessions **only disconnect** and leave programs running.
