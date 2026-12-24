@@ -22,7 +22,7 @@ Every managed script in a queue must meet the target session's conditions. When 
 | [ok-ww](/en/docs/script-guide/okww#desktop-session) | Supported | Supported | For the Wuthering Waves PC client. |
 | ok-nte | Supported | Supported | For the Neverness to Everness PC client. |
 | ok-ap | Supported | Unsupported | For the Azur Promilia PC client. Currently supports Desktop Sessions only. |
-| [March7thAssistant (M7A)](/en/docs/script-guide/hsr#desktop-session) | Supported | Supported | For the Honkai: Star Rail PC client. Requires local Windows control. |
+| [March7thAssistant (M7A)](/en/docs/script-guide/hsr#desktop-session) | Supported | Supported | For the Honkai: Star Rail PC client. Do not enable March7th's built-in Desktop Twin at the same time. |
 | [SRA](/en/docs/script-guide/hsr#desktop-session) | Conditional | Conditional | Requires `cli` mode with `sra-cli.exe` and no custom arguments. The target account must have a matching v4 plan with cloud game, retry on failure, start game, and post-task action all disabled (for an already-open local game). |
 | [BetterGI](/en/docs/script-guide/bettergi#desktop-session) | Supported | Supported | For the Genshin Impact PC client. |
 | Zenless Zone Zero One Dragon (ZZZ-OD) | Supported | Supported | For the Zenless Zone Zero PC client. |
