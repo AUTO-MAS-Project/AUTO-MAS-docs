@@ -45,9 +45,9 @@ See the [comparison diagram](#differences) at the bottom of this page for how th
 ### Method 1: Use AUTO-MAS Multi-Account
 
 1. Open **AUTO-MAS**, go to **Managed scripts**, click **New managed script**, and select **General** to add a managed-script configuration page.
-   ![SRA configuration 1](/docs/img/script-guide/March7thAssistan/AUTO-MAA-1.png)
+   ![SRA configuration 1](/docs/img/script-guide/sra/AUTO-MAA-1.png)
 2. In the popup, select **Create from template**, then click **OK**.
-   ![SRA configuration 2](/docs/img/script-guide/March7thAssistan/AUTO-MAA-2.png)
+   ![SRA configuration 2](/docs/img/script-guide/sra/AUTO-MAA-2.png)
 3. In the new window, find and select the **StarRailAssistant** template for SRA v2.14 and above, then click **Use this template**.
 4. The managed-script configuration opens shortly:
    ![SRA configuration 3](/docs/img/script-guide/sra/mas1.png)

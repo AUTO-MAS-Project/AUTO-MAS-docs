@@ -34,45 +34,31 @@ Historical screenshots may show “Script Management”, “New Script”, or �
 :::
 
 1. Open `March7th Launcher.exe`, read and close the default March7thAssistant announcement.
-![AUTO-MAS configuration 1](/docs/img/script-guide/March7thAssistan/March7thAssistan-1.png)
+![AUTO-MAS configuration 1](/docs/img/script-guide/M7A/M7A-1.png)
 
-2. Close **March7thAssistant**, open **AUTO-MAS**, go to **Managed scripts**, click **New managed script**, and select **General** to add a managed-script configuration page.
-![AUTO-MAS configuration 2](/docs/img/script-guide/March7thAssistan/AUTO-MAA-1.png)
+2. Complete the setup wizard in March7thAssistant as prompted.
+![AUTO-MAS configuration 2](/docs/img/script-guide/M7A/M7A-2.png)
 
-3. In the popup, select **Create from template**, then click **OK**.
-![AUTO-MAS configuration 3](/docs/img/script-guide/March7thAssistan/AUTO-MAA-2.png)
+3. Open `管理账号和轮流顺序` (Account management and rotation order), enable `多账号轮流运行` (Multi-account rotation), and configure the accounts taking part in rotation (this must be configured even with only one account).
+![AUTO-MAS configuration 3](/docs/img/script-guide/M7A/M7A-3.png)
 
-4. In the new window, find and select **March7thAssistant general template reference**, then click **Use this template**.
-![AUTO-MAS configuration 4](/docs/img/script-guide/March7thAssistan/AUTO-MAA-3.png)
+4. Open `设置->任务结束后` (Settings -> After task ends) and set `任务完成后` (After task completes) to `退出` (Exit).
+![AUTO-MAS configuration 4](/docs/img/script-guide/M7A/M7A-4.png)
 
-The managed-script configuration opens shortly:
-![AUTO-MAS configuration 4-1](/docs/img/script-guide/March7thAssistan/AUTO-MAA-4-1.png)
-![AUTO-MAS configuration 4-2](/docs/img/script-guide/March7thAssistan/AUTO-MAA-4-2.png)
+5. Open `设置->高级` (Settings -> Advanced) and enable `免 UAC 运行` (Run without UAC).
+![AUTO-MAS configuration 5](/docs/img/script-guide/M7A/M7A-5.png)
 
-5. In the opened managed-script settings, click **Select folder** for **Script root directory**, then open the March7thAssistant software directory.
-![AUTO-MAS configuration 5](/docs/img/script-guide/March7thAssistan/AUTO-MAA-5.png)
+6. Close March7thAssistant, then add the March7thAssistant script type in AUTO-MAS's Managed scripts.
+![AUTO-MAS configuration 6](/docs/img/script-guide/M7A/AUTO-MAS-1.png)
 
-::: warning Don't Edit the Paths Below by Hand
-Once you pick the script root directory, the paths under **script configuration** are filled in automatically by the template. Leave them alone unless you know what each one does. Wrong values break automation in confusing ways.
+7. In the script-type configuration, select the installation directory and configure as needed.
+::: tip Auto-detect
+Auto-detect usually finds the March7thAssistant installation directory. If it fails, select the directory manually to locate the March7thAssistant folder and click Check for updates once.
 :::
+![AUTO-MAS configuration 7](/docs/img/script-guide/M7A/AUTO-MAS-2.png)
 
-6. After selecting the March7thAssistant directory, the **script configuration** path is corrected automatically and does not need manual selection. Click the save button in the lower-right corner.
-![AUTO-MAS configuration 6](/docs/img/script-guide/March7thAssistan/AUTO-MAA-6.png)
-
-7. Click **Add an account**, give the account a name in the account name field, then click **Create account** in the upper-right corner.
-![AUTO-MAS configuration 7](/docs/img/script-guide/March7thAssistan/AUTO-MAA-7.png)
-
-8. Find the account you just created, click **Edit**, and enter the **General Script** configuration page.
-![AUTO-MAS configuration 8](/docs/img/script-guide/March7thAssistan/AUTO-MAA-8.png)
-
-9. Find **General Configuration** in the upper-right corner and click it. When the general script configuration screen appears and March7thAssistant is launched, the general script can be configured normally.
-![AUTO-MAS configuration 9](/docs/img/script-guide/March7thAssistan/AUTO-MAA-9.png)
-
-10. After configuring **March7thAssistant**, click **Save Configuration**, then click **Save Changes** again. March7thAssistant is now fully configured in MAS.
-![AUTO-MAS configuration 10](/docs/img/script-guide/March7thAssistan/AUTO-MAA-10.png)
-
-11. To start **March7thAssistant** automatically on a schedule, read [Scheduling Queues](/en/docs/task-scheduler).
-
-Need account switching right now? Try [StarRailAutoLogin: an automatic Honkai: Star Rail login script used in AUTO-MAS](https://github.com/Alirea10/StarRailAutoLogin).
-
-More content may be added later.
+8. Create accounts and adjust the configuration as needed.
+::: tip About the upstream task
+Unless you know exactly what you are doing, leave the upstream task at the default `完整运行` (Full run).
+:::
+![AUTO-MAS configuration 8](/docs/img/script-guide/M7A/AUTO-MAS-3.png)
