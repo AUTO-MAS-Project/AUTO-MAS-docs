@@ -96,7 +96,37 @@ feat(core): improve database connection module
 
 ## Test Submission and Maintenance
 
-Automated tests are reviewable evidence for code changes. Deterministic, isolated tests that protect user-visible behavior or public contracts should live in the same repository and pull request as the change, and remain maintained with the product code.
+Automated tests are reviewable evidence for code changes. Deterministic, isolated tests that protect user-visible behavior or public contracts should live in the same repository and pull request as the change, and remain maintained with the product code. For frontend unit tests (including Electron), apply the allowlist and prohibitions below.
+
+### Frontend unit tests, including Electron
+
+Evaluate each file with binary yes/no checks by directory and behavior; this matches `frontend/TESTING.md` in the main repository.
+
+**Allowed (must match one category below and none of the prohibitions):**
+
+- **`frontend/electron/` (4 categories):**
+  - `preload` / IPC permissions (APIs denied to subframes or remote pages, IPC trust boundaries).
+  - File safety (path traversal checks, symlink handling, export redaction for credentials, tokens, local paths, and logs).
+  - Process, window, and upgrade lifecycles (quit/relaunch state transitions, multi-window close and late ACK matching, upgrade backups, install mutex, checksum checks, preserving corrupted config files on write failure).
+  - Runtime protocol parsing, dependency cascade, and yank / release-catalog calculations.
+- **`frontend/src/host/` (4 categories):**
+  - Plugin-facing contracts (`PluginUiMount`, `pluginControls`, `popupContainer`, `@auto-mas/blocks`, and `Declarative*` props, saving, and path picking).
+  - Write queues and stale-write guards (`useSaveQueue` serialization, error recovery, target isolation, request deduplication, ignoring late responses).
+  - Connections and time (`configUiSync`, WebSocket connect/reconnect/polling/snapshot reconciliation, remote host timezone and offset conversion).
+  - Global static audits (locale missing keys, syntax, and fallback).
+- **`frontend/src/app/`, `frontend/src/shared/`, and `frontend/scripts/`:** `app/` only for router safety boundaries and startup/recovery orchestration; `shared/` only for shared modal close guards and async confirmation locks; `scripts/` only for dev Runtime checksums and OpenAPI post-processing.
+- **`frontend/src/modules/` (disallowed by default):** One exception only—no `.vue` component mounting, testing pure functions or composables only, either reproducing a specific bug fix (describe before/after in the PR body) or protecting pure migration, redaction, concurrency-guard, or cancellation logic.
+
+**Prohibited (remove immediately if any item matches):**
+
+1. **Not calling real code:** mocking the module under test itself, or testing fake routers, stores, or models.
+2. **UI appearance and DOM layout:** asserting CSS classes, colors, dimensions, spacing, icon names, or DOM structure (including `style.get` and `classList`).
+3. **Static copy and pure pass-throughs:** asserting literal translated copy (handled by `yarn audit:i18n`) or only asserting that a click called a mock with forwarded arguments.
+4. **Redundant parameter stacking:** more than **1 valid input + 1 failing input** for the same branch, validation, or parser rule.
+5. **Regex assertions on source files:** reading `.ts` or `.vue` source with `readFileSync` for string/regex checks (excluding locale and boundary-check scripts).
+6. **Mounted `.vue` acceptance tests under `modules/`:** record the command and result in the PR body and remove the test file before committing.
+
+When pruning existing tests, remove files that fall outside the allowlist or match any prohibition; for oversized files that mix core contracts with `.vue` mounting or repeated parameters, keep the core contract cases and slim the rest. Investigate failures first—never delete or skip tests just to turn CI green.
 
 ### Test Categories
 
@@ -107,12 +137,12 @@ Automated tests are reviewable evidence for code changes. Deterministic, isolate
 ### PR Verification Record
 
 - Record the test command, pass/fail result, tested commit SHA, environment, and uncovered areas. For real flows, also record required preconditions and selected evidence.
-- When a bug has a stable reproduction, its regression test should fail before the fix, pass after the fix, and remain in the PR. If it cannot be reproduced reliably or automated, explain why and provide alternative verification; a pass count from an unsubmitted test is not enough.
+- When a bug has a stable reproduction, its regression test should fail before the fix, pass after the fix, and remain in the PR (for frontend, only when it meets the allowlist above; otherwise record before/after results in the PR and remove the temporary file). If it cannot be reproduced reliably or automated, explain why and provide alternative verification; a pass count from an unsubmitted test is not enough.
 - When no automated test is added or changed, explain why and provide alternative verification. Documentation, CI, and test-maintenance changes may mark testing as not applicable.
 
 ### Revising, Removing, and Quarantining Tests
 
-- Update relevant expectations when behavior or a public contract changes. When deleting a test, explain whether the behavior was removed, stronger coverage replaces it, the test was redundant, or its reliability cannot be maintained at reasonable cost; describe replacement coverage where applicable.
+- Update relevant expectations when behavior or a public contract changes. When deleting a test, explain whether the behavior was removed, stronger coverage replaces it, the test was redundant, its reliability cannot be maintained at reasonable cost, or a frontend test fell outside the allowlist / matched a prohibition above; describe coverage changes and any replacement coverage.
 - Track flaky tests with an issue, an owner, and a review date, then quarantine them temporarily. They must later be fixed, replaced, or removed. Do not use automatic retries to hide failures or leave quarantines and `xfail` markers without ownership and review dates.
 - Maintain tests using failure rate, diagnosis cost, and runtime. Test line count, file count, and the ratio of test code to product code are not quality gates; investigate slow tests and shared setup when runtime grows.
 
