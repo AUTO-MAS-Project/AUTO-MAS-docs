@@ -1,19 +1,12 @@
 import type { DefaultTheme } from "vitepress";
 
-export const zhThemeConfig: DefaultTheme.Config = {
+export const zhThemeConfig = {
     nav: [
         { text: "首页", link: "/" },
         { text: "文档", link: "/docs/user-guide" },
-        {
-            text: "开发",
-            items: [
-                { text: "本体开发", link: "/developer/getting-start" },
-                { text: "插件开发", link: "/plugin/start/start" },
-            ],
-            activeMatch: "^/developer/",
-        },
+        { text: "开发", link: "/developer/", activeMatch: "^/developer/" },
         { text: "下载", link: "/download/auto-mas" },
-        { text: "公示", link: "/disclosure" },
+        { text: "公示", link: "/disclosure/" },
     ],
     sidebar: {
         "/docs/": [
@@ -22,12 +15,13 @@ export const zhThemeConfig: DefaultTheme.Config = {
                 items: [
                     { text: "开始使用", link: "/docs/user-guide" },
                     {
-                        text: "脚本配置",
+                        text: "托管配置",
                         link: "/docs/script-guide/",
                         items: [
                             { text: "MAA", link: "/docs/script-guide/maa" },
                             { text: "MAAEND", link: "/docs/script-guide/maaend" },
                             { text: "M9A", link: "/docs/script-guide/m9a" },
+                            { text: "MFW 项目", link: "/docs/script-guide/maafw" },
                             { text: "OK-WW", link: "/docs/script-guide/okww" },
                             { text: "HSR", link: "/docs/script-guide/hsr" },
                             { text: "BetterGI", link: "/docs/script-guide/bettergi" },
@@ -43,8 +37,18 @@ export const zhThemeConfig: DefaultTheme.Config = {
                         items: [
                             { text: "游戏签到工具", link: "/docs/advanced-features/game-sign" },
                             { text: "模拟器管理", link: "/docs/advanced-features/emulator" },
+                            { text: "执行会话", link: "/docs/advanced-features/desktop-session" },
                             { text: "推送通知", link: "/docs/advanced-features/notification" },
+                            { text: "失败回放", link: "/docs/advanced-features/failure-replay" },
                             { text: "MCP 服务", link: "/docs/advanced-features/mcp" },
+                            { text: "自定义外观包", link: "/docs/advanced-features/appearance" },
+                            { text: "桌宠包制作与导入", link: "/docs/advanced-features/mascot" },
+                            { text: "中国移动新消息（5G 消息）", link: "/docs/advanced-features/notification#中国移动新消息" },
+                            { text: "让电脑定时开机", link: "/docs/advanced-features/Timed-Startup" },
+                            { text: "免密开机直达桌面", link: "/docs/advanced-features/skip-password" },
+                            { text: "定时/延迟自启软件", link: "/docs/advanced-features/Timed-app-start" },
+                            { text: "使用bot分析日志", link: "/docs/advanced-features/cnb-bot" },
+
                         ],
                     },
                     { text: "常见问题", link: "/docs/FAQ" },
@@ -52,50 +56,6 @@ export const zhThemeConfig: DefaultTheme.Config = {
                 ],
             },
         ],
-        "/plugin/": [
-            {
-                text: "插件开发者指南",
-                items: [
-                    { text: "开发起步", link: "/plugin/start/start" },
-                    { text: "配置文件", link: "/plugin/start/config" },
-                    { text: "插件开发", link: "/plugin/start/develop" },
-                    { text: "发布插件", link: "/plugin/start/publish" },
-                ],
-            },
-            {
-                text: "开发基础",
-                items: [
-                    { text: "核心能力", link: "/plugin/basic/core" },
-                    { text: "事件系统", link: "/plugin/basic/event" },
-                    { text: "配置声明", link: "/plugin/basic/schema" },
-                    { text: "服务系统", link: "/plugin/basic/service" },
-                ],
-            },
-        ],
-        "/developer/": {
-            base: "/developer/",
-            items: [
-                {
-                    text: "MAS主程序开发者指南",
-                    link: "",
-                    items: [
-                        { text: "开发起步", link: "getting-start" },
-                        { text: "开发规范", link: "development-specifications" },
-                        { text: "仓库与 Agent 规范", link: "agent-and-repository-rules" },
-                        { text: "构筑与发布", link: "build-and-publish" },
-                        {
-                            text: "开发文档",
-                            items: [
-                                { text: "API 开发", link: "API" },
-                                { text: "配置管理", link: "config" },
-                                { text: "计划表规范", link: "planbook" },
-                                { text: "专项适配", link: "script_task" },
-                            ],
-                        },
-                    ],
-                },
-            ],
-        },
         "/download/": [
             {
                 text: "软件下载",
@@ -140,4 +100,4 @@ export const zhThemeConfig: DefaultTheme.Config = {
         level: [2, 4],
         label: "目录",
     },
-};
+} satisfies DefaultTheme.Config;

@@ -1,17 +1,10 @@
 import type { DefaultTheme } from "vitepress";
 
-export const enThemeConfig: DefaultTheme.Config = {
+export const enThemeConfig = {
     nav: [
         { text: "Home", link: "/en/" },
         { text: "Docs", link: "/en/docs/user-guide" },
-        {
-            text: "Development",
-            items: [
-                { text: "Core App", link: "/en/developer/getting-start" },
-                { text: "Plugin Development", link: "/en/plugin/start/start" },
-            ],
-            activeMatch: "^/en/(developer|plugin)/",
-        },
+        { text: "Development", link: "/en/developer/", activeMatch: "^/en/developer/" },
         { text: "Download", link: "/en/download/auto-mas" },
         { text: "Disclosure", link: "/en/disclosure/" },
     ],
@@ -22,12 +15,13 @@ export const enThemeConfig: DefaultTheme.Config = {
                 items: [
                     { text: "Getting Started", link: "/en/docs/user-guide" },
                     {
-                        text: "Script Configuration",
+                        text: "Managed Script Configuration",
                         link: "/en/docs/script-guide/",
                         items: [
                             { text: "MAA", link: "/en/docs/script-guide/maa" },
                             { text: "MAAEND", link: "/en/docs/script-guide/maaend" },
                             { text: "M9A", link: "/en/docs/script-guide/m9a" },
+                            { text: "MFW Projects", link: "/en/docs/script-guide/maafw" },
                             { text: "OK-WW", link: "/en/docs/script-guide/okww" },
                             { text: "HSR", link: "/en/docs/script-guide/hsr" },
                             { text: "BetterGI", link: "/en/docs/script-guide/bettergi" },
@@ -43,8 +37,11 @@ export const enThemeConfig: DefaultTheme.Config = {
                         items: [
                             { text: "Game Check-in", link: "/en/docs/advanced-features/game-sign" },
                             { text: "Emulator Management", link: "/en/docs/advanced-features/emulator" },
+                            { text: "Execution Sessions", link: "/en/docs/advanced-features/desktop-session" },
                             { text: "Notifications", link: "/en/docs/advanced-features/notification" },
+                            { text: "Failure Replays", link: "/en/docs/advanced-features/failure-replay" },
                             { text: "MCP Service", link: "/en/docs/advanced-features/mcp" },
+                            { text: "China Mobile 5G SMS", link: "/en/docs/advanced-features/notification#china-mobile-5g-sms" },
                         ],
                     },
                     { text: "FAQ", link: "/en/docs/FAQ" },
@@ -52,50 +49,6 @@ export const enThemeConfig: DefaultTheme.Config = {
                 ],
             },
         ],
-        "/en/plugin/": [
-            {
-                text: "Plugin Developer Guide",
-                items: [
-                    { text: "Getting Started", link: "/en/plugin/start/start" },
-                    { text: "Configuration File", link: "/en/plugin/start/config" },
-                    { text: "Plugin Development", link: "/en/plugin/start/develop" },
-                    { text: "Publishing Plugins", link: "/en/plugin/start/publish" },
-                ],
-            },
-            {
-                text: "Development Basics",
-                items: [
-                    { text: "Core Capabilities", link: "/en/plugin/basic/core" },
-                    { text: "Event System", link: "/en/plugin/basic/event" },
-                    { text: "Configuration Schema", link: "/en/plugin/basic/schema" },
-                    { text: "Service System", link: "/en/plugin/basic/service" },
-                ],
-            },
-        ],
-        "/en/developer/": {
-            base: "/en/developer/",
-            items: [
-                {
-                    text: "MAS Core App Developer Guide",
-                    link: "",
-                    items: [
-                        { text: "Getting Started", link: "getting-start" },
-                        { text: "Development Standards", link: "development-specifications" },
-                        { text: "Repository and Agent Rules", link: "agent-and-repository-rules" },
-                        { text: "Build and Release", link: "build-and-publish" },
-                        {
-                            text: "Development Docs",
-                            items: [
-                                { text: "API Development", link: "API" },
-                                { text: "Configuration Management", link: "config" },
-                                { text: "Plan Table Specification", link: "planbook" },
-                                { text: "Script Adaptation", link: "script_task" },
-                            ],
-                        },
-                    ],
-                },
-            ],
-        },
         "/en/download/": [
             {
                 text: "Downloads",
@@ -140,4 +93,4 @@ export const enThemeConfig: DefaultTheme.Config = {
         level: [2, 4],
         label: "On this page",
     },
-};
+} satisfies DefaultTheme.Config;

@@ -15,18 +15,11 @@
     "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@algolia/client-search": "5.23.4",
     "prettier": "3.5.0",
+    "search-insights": "2.17.3",
     "typescript": "^5.5.3",
     "vitepress": "^1.6.3"
   },
-  "private": true,
-  "pnpm": {
-    "ignoredBuiltDependencies": [
-      "esbuild"
-    ],
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
-  "packageManager": "pnpm@8.6.0"
+  "private": true
 }
