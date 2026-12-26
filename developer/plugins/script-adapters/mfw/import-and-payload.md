@@ -6,7 +6,7 @@
 
 ## 导入
 
-以通用 MFW 的[托管面板](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/frontend/src/features/script/ScriptPanel.vue#L104-L141)为例，选好目录后，`requestEditor` 通过 `panel.request` 向当前专项的 `POST /editor/script/{script_id}/project` 提交路径。普通配置修改仍走 `panel.saveConfig`。
+_以通用 MFW 的[托管面板](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-maafw/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/frontend/src/features/script/ScriptPanel.vue#L104-L141)为例，选好目录后，`requestEditor` 通过 `panel.request` 向当前专项的 `POST /editor/script/{script_id}/project` 提交路径。_ 普通配置修改仍走 `panel.saveConfig`。
 
 1. **专项校验输入。** [面板端点][panel]核对当前面板与托管的归属，用配置模型校验目录字段，再调用 `maafw_interface` 解析项目声明。M9A 和 MSS 分别按自己的项目判据拒绝不匹配的目录。导入已有托管时，托管类型、UUID 与负责写回配置的专项保持不变。
 2. **取得托管锁和视图预约。** 专项先取托管的独占锁。Kit 的 `ProjectOpener` 通过 `maafw.project.v1.open_*` 服务预约视图，再等待项目服务准备完成。托管锁保护配置写入，预约防止另一项导入、更新或执行任务同时替换视图。
@@ -27,12 +27,12 @@
 
 | 规则 | 原因与示例 |
 | --- | --- |
-| 保留 interface 声明的 import、资源、控制器附加资源、语言文件、Agent 和前置任务目录、依赖清单、图标、欢迎信息 | Agent 可能还要读取未声明的文件，例如 MaaEnd 的 `data/`、`locales/` 和 M9A 的 `data/activity` |
-| 对未声明的每个顶层条目分别计算尚未覆盖的文件大小，通常不超过 64 MiB 就保留 | `UNDECLARED_KEEP_LIMIT` 是逐条目的限制。识别出的离线依赖目录（如含 wheel、`get-pip.py`）以及已声明的 Agent 目录有专门处理 |
+| 保留 interface 声明的 import、资源、控制器附加资源、语言文件、Agent 和前置任务目录、依赖清单、图标、欢迎信息 | Agent 可能还要读取未声明的文件，_例如 MaaEnd 的 `data/`、`locales/` 和 M9A 的 `data/activity`_ |
+| 对未声明的每个顶层条目分别计算尚未覆盖的文件大小，通常不超过 64 MiB 就保留 | `UNDECLARED_KEEP_LIMIT` 是逐条目的限制。识别出的离线依赖目录（_如含 wheel、`get-pip.py`_）以及已声明的 Agent 目录有专门处理 |
 | 第 2 版规则只在顶层按名称剔除界面程序、Qt 运行时与 `cache/`、`logs/`、`temp/`、`update/`、`backup/` 等运行期目录。各级目录只过滤明确的缓存和临时文件 | 避免误删 Agent 代码里的 `battle/runtime/` 或资源目录里的 `UI/` 图片，参见 [#1104][1104] 和 [#1117][1117] |
 | `debug/` 不进载荷。导入时由 `_runtime_state_seed` 选取不超过 1 MiB 的非日志状态文件放进私有视图 | 保留账号盐值、时区偏移等需要读回的状态 |
 | 识别到项目自带的原生库和解释器目录时按原布局带入，过滤字节码缓存。冻结 Python 外壳散在根目录的二进制依赖包不带入 | 保留 Agent 所需的解释器和原生库，避免残缺依赖遮蔽实际模块 |
-| 保留各架构文件。遇到混装原生库时先提示，例如 `maafw/` 与 `runtimes/<rid>/native` 并存 | 架构提示基于当前视图。淘汰旧文件由全量更新按新包处理，参见 [#1102][1102] 和 [#1144][1144] |
+| 保留各架构文件。遇到混装原生库时先提示，_例如 `maafw/` 与 `runtimes/<rid>/native` 并存_ | 架构提示基于当前视图。淘汰旧文件由全量更新按新包处理，参见 [#1102][1102] 和 [#1144][1144] |
 
 ## 载荷与视图
 
@@ -44,7 +44,7 @@
 | `data/maafw_blobs/<ab>/<sha256>` | 按内容复用的大文件。载荷和视图都可链接到这里 |
 | `data/mfw/.switch/` | 切换日志，供启动恢复使用 |
 
-托管视图路径在换版本后保持稳定。[运行环境](./runtime-env.md)的缓存、项目隔离环境、interface 缓存和备份可以继续按原路径查找。来源版本与导入时间等字段用于记录导入过程，不能据此推断当前视图挂载的版本。
+托管视图路径在换版本后保持稳定。[运行环境](/developer/plugins/script-adapters/mfw/runtime-env.md)的缓存、项目隔离环境、interface 缓存和备份可以继续按原路径查找。来源版本与导入时间等字段用于记录导入过程，不能据此推断当前视图挂载的版本。
 
 ## 文件共用与写穿巡检
 
@@ -77,7 +77,7 @@
 2. 同一路径在新载荷和旧私有文件中都存在时，通常以新载荷为准。`contracts.RUNTIME_STATE_FILES` 中的账号记录等状态随视图保留。`VERSION_BOUND_STATE_FILES` 中的版本相关缓存则随载荷更新。项目解释器里的 MaaFramework binding 由环境准备重新匹配，不作为用户改动存档。
 3. 如果新载荷只是补足旧载荷缺失的文件，且共同文件内容一致，就只补缺，避免重复执行项目热更新。
 4. 把新标记写入暂存目录，再通过两次重命名完成换入。中途退出时，`recover_switches()` 按日志与磁盘现状收尾。直接重跑整次切换可能把刚换入的文件误当成本地修改。
-5. 更新流程在切换后安排运行环境确认。确认成功才记下对应载荷，避免启动游戏后才发现需要重建 Agent 环境。具体时机见[项目更新](./update.md)。
+5. 更新流程在切换后安排运行环境确认。确认成功才记下对应载荷，避免启动游戏后才发现需要重建 Agent 环境。具体时机见[项目更新](/developer/plugins/script-adapters/mfw/update.md)。
 
 ## 复用已导入项目
 
@@ -125,9 +125,9 @@
 ## 限制
 
 - 对超过 1 MiB 的文件，只改变内容而保持大小与修改时间不变时，来源签名可能检测不到。源码仓中未声明的测试或文档目录也可能因体积较小而被带入视图。
-- 项目服务的投影器能识别源码布局。面板选取目录时另有入口校验，例如通用 MFW 会先在所选目录查找 `interface.json` 或 `interface.jsonc`。调试时应明确文件在哪一层，以及当前使用哪个导入入口。
+- 项目服务的投影器能识别源码布局。面板选取目录时另有入口校验，_例如通用 MFW 会先在所选目录查找 `interface.json` 或 `interface.jsonc`。_ 调试时应明确文件在哪一层，以及当前使用哪个导入入口。
 
-[panel]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/panel_api.py#L209-L346
+[panel]: https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-maafw/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/panel_api.py#L209-L346
 [files]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/embedded_project.py#L19-L48
 [rules]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/projection.py#L211-L252
 [groups]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/payloads.py#L196-L216

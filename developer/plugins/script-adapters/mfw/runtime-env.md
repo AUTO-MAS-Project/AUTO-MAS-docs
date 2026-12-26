@@ -10,7 +10,7 @@
 | 独立 worker | 加载与原生库匹配的 binding，启动项目 agent 并运行任务 | [`maafw_runner/core/runner/worker.py`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-runner/src/maafw_runner/core/runner/worker.py) |
 | 项目 agent | 提供自定义识别和动作，按项目声明使用自带 Python、隔离环境、原生程序或外部命令 | [`maafw_interface/agent_runtime/agent_env/planner.py`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-interface/src/maafw_interface/agent_runtime/agent_env/planner.py) |
 
-`maafw_interface.agent_runtime` 提供环境插件与 worker 共用的实现。下文的 `agent_env/` 和 `runtime_pool/` 路径都相对于这个共享目录。原生库的架构、版本和路径解析位于 `maafw_native`。需要定位账号在哪一步调用这些服务时，参见[运行](./run.md)。
+`maafw_interface.agent_runtime` 提供环境插件与 worker 共用的实现。下文的 `agent_env/` 和 `runtime_pool/` 路径都相对于这个共享目录。原生库的架构、版本和路径解析位于 `maafw_native`。需要定位账号在哪一步调用这些服务时，参见[运行](/developer/plugins/script-adapters/mfw/run.md)。
 
 ## 选择 agent 解释器
 
@@ -18,14 +18,14 @@
 
 | 运行类别 | 例子 | 选择依据 |
 | --- | --- | --- |
-| `project_python` | `{PROJECT_DIR}/python/python.exe` | 项目内的 Python 可执行文件实际存在，沿用项目提供的解释器和已安装依赖 |
-| `isolated_venv` | `python`、`python3`、`pythonw` 及相应的 `.exe` 写法 | 裸 Python 命令，或识别为自带 Python 声明但文件缺失，由 MFW 选择隔离解释器 |
-| `project_binary` | 项目中已有的 Go 或 C++ agent | 解析为项目内已有的非 Python 可执行文件 |
-| `external` | `node` 等外部命令 | 交由外部运行环境解析。普通项目程序缺失时，计划会标记路径不存在 |
+| `project_python` | _`{PROJECT_DIR}/python/python.exe`_ | 项目内的 Python 可执行文件实际存在，沿用项目提供的解释器和已安装依赖 |
+| `isolated_venv` | _`python`、`python3`、`pythonw` 及相应的 `.exe` 写法_ | 裸 Python 命令，或识别为自带 Python 声明但文件缺失，由 MFW 选择隔离解释器 |
+| `project_binary` | _项目中已有的 Go 或 C++ agent_ | 解析为项目内已有的非 Python 可执行文件 |
+| `external` | _`node` 等外部命令_ | 交由外部运行环境解析。普通项目程序缺失时，计划会标记路径不存在 |
 
 Windows 启动裸 `python` 时可能先找到父进程的基解释器。即使为子进程设置了 PATH，也可能在导入 `maa` 时失败。隔离模式会明确选择解释器路径。项目没有自带 Python 本身不会导致失败。
 
-举例来说，下面的项目声明会进入 `isolated_venv` 分支。若开发者在宿主解释器里手动安装了包，仍需核对隔离环境中的依赖清单。
+_举例来说，下面的项目声明会进入 `isolated_venv` 分支。_ 若开发者在宿主解释器里手动安装了包，仍需核对隔离环境中的依赖清单。
 
 ```json
 {
@@ -86,12 +86,12 @@ runner 需要一套能与实际加载的 MaaFramework 原生库协作的 Python 
 
 ## 运行环境确认与缓存
 
-项目更新插件在[更新与切换](./update.md)期间通过 Agent 环境服务预检和确认。预检发生在暂存目录，正式运行使用托管的实际项目视图。配置为运行前更新时，即使更新请求返回失败，也要检查仍在使用的版本。正常结束后同步到同组版本时，如需重新确认，管理器在结果汇总后回到可取消的流程执行。
+项目更新插件在[更新与切换](/developer/plugins/script-adapters/mfw/update.md)期间通过 Agent 环境服务预检和确认。预检发生在暂存目录，正式运行使用托管的实际项目视图。配置为运行前更新时，即使更新请求返回失败，也要检查仍在使用的版本。正常结束后同步到同组版本时，如需重新确认，管理器在结果汇总后回到可取消的流程执行。
 
 [`maafw_agent_env/host/env_cache.py`](https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-agent-env/src/maafw_agent_env/host/env_cache.py) 检查 interface、依赖清单和锁文件、自带原生库版本、binding 记录以及宿主解释器身份。命中缓存还要求记录中的解释器和环境目录存在。它不校验每个文件的内容。环境损坏时先看 `runtime_check.describe_unusable_runtime` 的 ABI 检查和详细日志，必要时在编辑页强制重新准备。
 
 ## 限制
 
 - 当前只支持 x64。项目自带的架构标识仍须与实际二进制匹配。
-- 项目 agent 在首次运行时自行安装依赖，可能超出[连接预算](./run.md#运行计划)。
-- 手动装进项目自带解释器的包可能随全量更新被替换。需要长期保留的依赖应写入项目声明，详见[导入与载荷视图](./import-and-payload.md)。
+- 项目 agent 在首次运行时自行安装依赖，可能超出[连接预算](/developer/plugins/script-adapters/mfw/run.md#运行计划)。
+- 手动装进项目自带解释器的包可能随全量更新被替换。需要长期保留的依赖应写入项目声明，详见[导入与载荷视图](/developer/plugins/script-adapters/mfw/import-and-payload.md)。

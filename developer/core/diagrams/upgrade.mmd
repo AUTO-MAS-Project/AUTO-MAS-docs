@@ -1,0 +1,28 @@
+sequenceDiagram
+ participant E as 当前前端
+ participant B as 后端
+ participant R as Runtime
+ participant S as 安装程序
+ E->>B: 核对已装插件与缺包登记
+ E->>R: 按目标版本和补装区间求解
+ R-->>E: 返回目标锁与变更
+ Note over E,B: 用户确认变更和任务策略
+ E->>B: 暂停接单
+ B-->>E: 返回租约和定时任务恢复起点
+ par 准备安装包及候选
+ E->>E: 下载并校验安装包
+ E->>R: 按目标锁准备候选
+ R-->>E: 校验完成
+ and 等待或停止任务
+ B-->>E: 任务收尾完成
+ end
+ E->>E: 保存操作编号和交接记录
+ E->>B: 请求 update_restart
+ B-->>E: 确认退出意图
+ E->>R: 请求受控关停
+ R->>B: 关停，保留启用意图
+ B-->>R: 刷盘并退出
+ R-->>E: 确认进程树退出
+ E->>S: 复核安装包，携操作编号启动
+ S->>S: 复核进程和版本后安装
+ Note over E,S: 新前端接管原操作，验证并放行后恢复调度

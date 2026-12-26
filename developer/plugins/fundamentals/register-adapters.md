@@ -31,10 +31,8 @@ decl = ScriptTypeDecl(
     expander_class=<任务展开器类>,
     plan_type=<计划表配置类或 None>,
     supported_modes=<支持的运行模式元组>,
-    expect_builder=<模拟器期望配置生成函数或 None>,
     prefetch_check=<异步预下载检查函数或 None>,
     activity_game=<用于活动展示和提醒的游戏标识或 None>,
-    game_kinds=<可绑定的游戏目标类型元组>,
     supports_mod_avd=<是否支持 ModAVD>,
 )
 ```

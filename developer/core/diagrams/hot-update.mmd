@@ -1,0 +1,21 @@
+sequenceDiagram
+ participant E as 当前前端
+ participant R as Runtime
+ participant B as 后端
+ E->>R: 暂存目标提交
+ R-->>E: 返回实际 SDK 和宿主依赖
+ alt SDK 变化
+ E->>E: 提示整包升级
+ else SDK 相同
+ E->>B: 核对已装插件与缺包登记
+ E->>R: 联合求解，禁止自动补回缺包
+ R-->>E: 候选校验通过
+ E->>E: 保存操作编号和交接记录
+ Note over E,B: 业务继续运行，用户正常关闭或重启
+ E->>R: 按实际退出原因请求关停
+ R->>B: 退出收尾，保留启用意图
+ B-->>R: 刷盘并退出
+ Note over E,R: 下次启动复核宿主版本和暂存提交
+ E->>R: 备份并换入源码和环境
+ R->>B: 按原启用意图正常启动
+ end

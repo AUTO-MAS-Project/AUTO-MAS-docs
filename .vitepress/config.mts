@@ -28,6 +28,10 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
             items: [
                 page("项目结构", "Project Structure", "/developer/core/project-structure"),
                 page("术语解释", "Terminology", "/developer/core/terminology"),
+                ...(locale === "zh" ? [
+                    page("启动与更新", "", "/developer/core/startup"),
+                    page("插件环境管理", "", "/developer/core/plugin-environment"),
+                ] : []),
                 page("配置框架", "Configuration Framework", "/developer/core/config"),
                 page("前端开发", "Frontend Development", "/developer/core/api"),
                 page("任务调度", "Task Scheduling", "/developer/core/scheduling"),
@@ -46,9 +50,14 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
                         page("声明插件能力", "Declare Plugin Capabilities", "/developer/plugins/fundamentals/service"),
                         page("登记专项适配", "Register Adapter Types", "/developer/plugins/fundamentals/register-adapters"),
                         page("调用宿主能力", "Use Host Capabilities", "/developer/plugins/fundamentals/host-capabilities"),
+                        ...(locale === "zh" ? [
+                            page("开发插件界面", "", "/developer/plugins/fundamentals/frontend"),
+                            page("合规检查", "", "/developer/plugins/fundamentals/compliance"),
+                        ] : []),
                         page("打包与发布", "Packaging and Publishing", "/developer/plugins/fundamentals/publish"),
                     ],
                 },
+                ...(locale === "zh" ? [page("工具插件", "", "/developer/plugins/tool-plugins/")] : []),
                 {
                     ...page("游戏适配插件", "Game Adapter Plugins", "/developer/plugins/game-adapters"),
                     ...(locale === "zh" && {
@@ -65,7 +74,7 @@ function developerSidebar(locale: "zh" | "en"): DefaultTheme.SidebarItem[] {
                     items: [
                         ...(locale === "zh"
                             ? [
-                                page("实现托管适配", "", "/developer/plugins/script-adapters/implementation"),
+                                page("实现托管任务", "", "/developer/plugins/script-adapters/implementation"),
                                 page("扩展托管能力", "", "/developer/plugins/script-adapters/capabilities"),
                             ]
                             : [

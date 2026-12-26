@@ -135,10 +135,10 @@ PowerShell 的设置在当前终端窗口内生效，关闭后自动失效；Bas
 | 用途 | 命令 | 说明 |
 | --- | --- | --- |
 | 安装 / 同步依赖 | `vp install` | 自动调用项目声明的 Yarn 安装依赖；CI 或需严格按锁文件安装时使用 `vp install --frozen-lockfile` |
-| 运行项目脚本 | `vp run <脚本名>` | 执行 `package.json` 中的脚本，如 `vp run dev:frontend`、`vp run dev:fullstack`、`vp run build` |
+| 运行项目脚本 | `vp run <脚本名>` | 执行 `package.json` 中的脚本，_如 `vp run dev:frontend`、`vp run dev:fullstack`、`vp run build`_ |
 | 代码检查与格式化 | `vp check` | 一键执行代码检查与格式校验（也可按需单独运行 `vp lint` 或 `vp fmt`） |
 | 运行前端单元测试 | `vp test` | 运行 Vitest 单元测试 |
-| 调用本地依赖工具 | `vp exec <命令>` | 使用项目本地依赖中的命令行工具，如 `vp exec playwright ...` |
+| 调用本地依赖工具 | `vp exec <命令>` | 使用项目本地依赖中的命令行工具，_如 `vp exec playwright ...`_ |
 | 查看当前环境 | `vp env` | 查看当前由 `vp` 接管的 Node.js 和包管理器版本 |
 
 ### 4. 启动软件
@@ -221,12 +221,14 @@ vp run dev:fullstack
 如需恢复自动获取 Runtime，在当前终端执行 `Remove-Item Env:AUTO_MAS_RUNTIME_EXE` 后重新启动即可。
 
 ::: info 注意
-一次性启动前后端时无法在 IDE 中命中后端断点。如需断点调试后端，请使用[4.1 分别启动后端与前端](#_4-1-分别启动后端与前端)。
+一次性启动前后端时无法在 IDE 中命中后端断点。如需断点调试后端，请使用[4.1 分别启动后端与前端](/developer/getting-start/environment.md#_4-1-分别启动后端与前端)。
 :::
 
 ## 在 IDE 中调试
 
 在 VS Code 中，将 Python 解释器选为仓库的 `.venv\Scripts\python.exe`，以仓库根目录为工作目录启动调试 `main.py`；另开一个终端，在 `frontend/` 下运行 `vp run dev:frontend`。
+
+安装版连接本地源码、应用环境选择及开发数据目录见[开发与调试](/developer/getting-start/develop.md#选择后端环境)。
 
 宿主启动后，插件入口与热重载调试方式见[插件开发与调试](/developer/plugins/fundamentals/develop)。
 
@@ -272,7 +274,7 @@ vp run dev:fullstack
 
 1. 删除 `frontend/node_modules`（保留仓库中的 `yarn.lock`）。
 2. 重新执行 `vp install`（如怀疑缓存异常，可先在 `frontend/` 下清理 Yarn 缓存 `yarn cache clean` 再重试）。
-3. 如果卡在 Electron 二进制下载，请按上文[前端环境搭建](#_3-前端环境搭建)设置 `ELECTRON_MIRROR` 镜像后重试。
+3. 如果卡在 Electron 二进制下载，请按上文[前端环境搭建](/developer/getting-start/environment.md#_3-前端环境搭建)设置 `ELECTRON_MIRROR` 镜像后重试。
 
 ### Q: 后端启动或操作模拟器时提示权限不足？
 

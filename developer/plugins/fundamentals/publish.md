@@ -1,6 +1,6 @@
 # 打包与发布
 
-插件开发者将发行包上传到 PyPI 后，用户才能在插件市场中发现并安装插件。为保证插件发行包可以被用户正确识别，需要按照特定的规范发布插件。
+发布插件前，先确定本次支持的 [SDK 版本](/developer/getting-start/develop.md#快速迭代期的单独规则)，在对应的宿主上验证发行包。发布到 PyPI 后，插件还需经过市场收录和用户环境的依赖检查。
 
 ## 准备发布
 
@@ -45,12 +45,12 @@ include = ["<导入包名>", "<导入包名>.*"]
 - `keywords =`：用于识别插件发行包的关键词列表
   - `auto-mas-plugin`：必须存在。
   - `auto-mas-id:<插件 ID>`：有且仅有一个，插件 ID 须可用作文件名。
-- `<发行版本>`：本次发布的 PEP 440 版本，例如 `1.2.0`。
+- `<发行版本>`：本次发布的 PEP 440 版本，_例如 `1.2.0`。_
 - `<Python 版本范围>`：与目标宿主的 Python 版本匹配，建议采用 `>=3.12,<3.13`。
 - `<Core 包版本要求>`填写实际验证过的 SDK 版本要求。 [版本管理](/developer/getting-start/develop.md#版本管理)
 - `[project.urls]`：该段落按需填写，允许省略。
 - `<导入包名>`：与 `src/` 下包含 `__init__.py` 的顶层目录名一致。
-- `<包内资源匹配模式>`：相对于导入包的资源路径或匹配模式，例如 `i18n/*.json`。可填写多个模式，无额外资源时可省略 `[tool.setuptools.package-data]`。
+- `<包内资源匹配模式>`：相对于导入包的资源路径或匹配模式，_例如 `i18n/*.json`。_ 可填写多个模式，无额外资源时可省略 `[tool.setuptools.package-data]`。
 
 ### 自述文件
 
@@ -103,9 +103,15 @@ include = ["<导入包名>", "<导入包名>.*"]
 
 2. **检查 wheel 内容**：打开 `dist/` 中本次构建的 wheel，确认顶层包入口会导出 `PLUGIN`，运行所需的资源均已打包。检查 `.dist-info/METADATA` 中的版本、依赖、身份关键词和长描述是否与本次发布声明一致。
 
+3. **核对发行文件**。在目标宿主上对本次构建的 wheel 执行[合规检查](/developer/plugins/fundamentals/compliance.md#检查发行包)。记录文件名、目标 SDK 和摘要。提供插件界面或服务类型契约时，检查清单引用的资源和生成文件是否都已打包。
+
+   ```powershell
+   Get-FileHash -Algorithm SHA256 -Path dist/*.whl
+   ```
+
 ## 发布到 PyPI
 
-以下 GitHub Actions 工作流由 `v<发行版本>` 标签触发。构建任务检查标签与 `project.version` 是否一致，生成并校验 wheel 和源码包。上传任务取得该次构建的产物，通过 PyPI Trusted Publishing 上传。
+以下 GitHub Actions 工作流由 `v<发行版本>` 标签触发。构建任务检查标签与 `project.version` 是否一致，生成并校验 wheel 和源码包。合规任务下载构建产物并检查其中的 wheel。通过后，上传任务取得该次构建的产物，通过 PyPI Trusted Publishing 上传。
 
 ### 工作流模板
 
@@ -155,9 +161,18 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  check-wheel:
+    needs: build
+    uses: AUTO-MAS-Project/AUTO-MAS/.github/workflows/plugin-compliance-wheel-reusable.yml@7023367eca7a0fee0eeb9e70ffeca388f247f50f
+    with:
+      wheel_artifact_name: python-distributions
+      expected_wheels: 1
+      host_sha: "7023367eca7a0fee0eeb9e70ffeca388f247f50f"
+      enforcement: enforce-strict
+
   publish:
     name: 发布到 PyPI
-    needs: build
+    needs: check-wheel
     runs-on: ubuntu-latest
     environment:
       name: "<GitHub 发布环境名>"
@@ -173,8 +188,9 @@ jobs:
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
 ```
 
-- `<构建用 Python 版本>`：与插件的 `requires-python` 和目标宿主匹配，例如 `3.12`。
-- `<GitHub 发布环境名>`：与 GitHub 仓库中创建的环境一致，例如 `pypi`。
+- `check-wheel`：_示例以一个通用 wheel 为例。_ 将工作流引用和 `host_sha` 同时换成与本次目标 SDK 对应、可从主仓访问的完整提交 SHA。多平台构建还需调整 `expected_wheels`，详见[在 CI 中执行检查](/developer/plugins/fundamentals/compliance.md#在-ci-中执行检查)。
+- `<构建用 Python 版本>`：与插件的 `requires-python` 和目标宿主匹配，_例如 `3.12`。_
+- `<GitHub 发布环境名>`：与 GitHub 仓库中创建的环境一致，_例如 `pypi`。_
 - `<发行包名>`：填写 `pyproject.toml` 的 `project.name`。
 
 ### 使用方法
@@ -189,6 +205,12 @@ jobs:
    ```
 
 4. **确认发布结果**：在 GitHub Actions 查看「构建与校验」和「发布到 PyPI」的结果，再到 PyPI 项目页核对版本和发行文件。
+
+## 验证发布结果
+
+从实际发行源下载对应版本的 wheel，再次计算 SHA-256，与构建时的结果逐个核对。将同 ID 的本地项目移出扫描范围，在目标宿主上验证首次安装、从已装版本升级和重启后的启用状态。插件需要迁移旧配置时，再用隔离的旧数据副本核对迁移结果。
+
+发现已发布版本有问题时，先为受影响且仍在维护的 SDK 版本线发布替代包。确认用户能够升级后再撤回旧版本。
 
 ## 插件市场收录
 

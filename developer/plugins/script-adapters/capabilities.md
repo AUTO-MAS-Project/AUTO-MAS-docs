@@ -1,46 +1,44 @@
 # 扩展托管能力
 
-插件可以在 `ScriptTypeDecl` 中补充可选声明，使用宿主提供的游戏绑定、资源预下载、配置恢复、维护任务和桌面分身等能力。以下声明均填写在插件类的 `decl = ScriptTypeDecl(...)` 中。
+插件通过配置字段定义游戏绑定与设备期望，在 `ScriptTypeDecl` 中补充资源预下载、配置恢复和执行会话等独立能力。
 
 ## 游戏与设备
 
-宿主根据插件声明提供游戏选择和账号覆盖入口，再由游戏会话取得设备订阅。账号未覆盖游戏绑定时，沿用托管配置中指定的游戏实例和设备实例。任务中的使用方式见[游戏会话](/developer/plugins/script-adapters/implementation.md#游戏会话)，订阅机制见[游戏订阅](/developer/plugins/game-adapters/framework.md#游戏订阅)。
+托管和账号的 `game` 字段分别使用 `GameBinding` 和 `AccountGameBinding`。插件通过字段的引用范围、校验器和界面显隐条件指定可选的游戏及设备。设备使用见[设备句柄](/developer/plugins/script-adapters/implementation.md#设备句柄)。
+
+- 托管的 `game.game_id` 接受游戏 UUID 或 `"-"`；`"-"` 表示未选择。
+- 账号另可填写 `"@parent"`，借用托管传下来的同一个句柄。账号填 `"-"` 时不使用托管设备。
+- 托管未选择游戏时，账号不能继承；托管清空游戏时只清空继承账号，独立选择的账号保持原状。重新选择游戏后不自动恢复。
+- 游戏已选择而设备未选择属于配置不完整；上层不订阅，向下传 `None`，接收层在 `prepare()` 中按业务需要处理。
+- 游戏管理功能隐藏时，由具体配置定义显隐；保存转换与多字段联动仍由该配置的校验器、`update()` 和信号处理。隐藏不能代替输入校验。
+
+游戏相关的插件声明只保留 ModAVD 准入：
 
 ```python
-supports_game_binding=<是否接入宿主游戏管理>,
-supports_account_game_override=<是否允许账号覆盖游戏绑定>,
-game_binding_enabled=<动态绑定能力检查函数或 None>,
-game_kinds=(<支持的游戏类别字符串>,),
-game_kind=<当前游戏类别判断函数或 None>,
-supports_mod_avd=<是否支持 ModAVD>,
-expect_builder=<模拟器期望构建函数或 None>,
+supports_mod_avd=<是否实际支持 ModAVD>,
 ```
 
-- `supports_game_binding`：明确声明是否使用宿主的游戏绑定。设为 `False` 时，由外部脚本自身的公开运行入口处理游戏启动。
-- `supports_account_game_override`：默认值为 `True`，决定账号是否可以覆盖托管绑定。
-- `game_binding_enabled`：同步函数，接收 `(<托管配置>, <待保存字段补丁>)`，返回是否启用游戏管理。静态声明允许绑定时，宿主进一步调用该函数判断当前配置。
-- `game_kinds`：默认值为空元组。指定时使用以下类别。
-  - `"client"`：本地游戏客户端。
-  - `"emulator"`：安卓模拟器。
-- `game_kind`：同步函数，接收 `(<托管配置>, <待保存字段补丁>)`，返回当前配置对应的类别字符串或 `None`。返回 `None` 时沿用 `game_kinds`。宿主用该结果提示所选游戏与配置的匹配情况。
-- `supports_mod_avd`：默认值为 `False`，需要按插件实际验证的设备能力声明。
-- `expect_builder`：同步函数，宿主传入当前托管配置，返回 `EmulatorExpect` 或 `None`，供设备订阅准备阶段使用。
+默认值为 `False`。声明支持前，需要验证插件实际使用的设备和 ADB 能力。
 
 ### 模拟器期望
 
-插件根据脚本的截图识别或运行要求构建模拟器期望。宿主将期望交给游戏会话，设备控制器在准备和退订时处理设置，规则见[设置管理](/developer/plugins/game-adapters/framework.md#设置管理)。
+托管和账号的 `game.expect` 是只读虚拟字段，默认返回 `None`。具体配置从自身字段计算期望，不额外持久化一份重复设置。
 
 ```python
-from auto_mas_core.adapters.game import EmulatorExpect
+from auto_mas_core import EmulatorExpect, virtual_field
 
 
-def <模拟器期望构建函数>(config: <托管配置类>) -> EmulatorExpect | None:
-    return EmulatorExpect(
-        width=<任务要求的宽度>,
-        height=<任务要求的高度>,
-        dpi=<任务要求的 DPI 或 None>,
-    )
+class <托管配置类>(ScriptEntry):
+    @virtual_field("game.expect")
+    def _get_game_expect(self) -> EmulatorExpect | None:
+        return EmulatorExpect(
+            width=<任务要求的宽度>,
+            height=<任务要求的高度>,
+            dpi=<任务要求的 DPI 或 None>,
+        )
 ```
+
+账号独立选择游戏时，在账号配置中按相同写法提供期望。L2 为 L3 订阅时读取托管期望；L3 为独立账号订阅时读取账号期望。继承只传递已有句柄，不合并账号期望或重新准备设备。配置求值不执行设备操作。
 
 其他期望字段见[模拟器任务期望](/developer/plugins/game-adapters/implementation.md#模拟器任务期望)。
 
@@ -153,72 +151,51 @@ set_base=<异步来源设置函数或 None>,
 - `current_base=`：异步函数，接收恢复上下文，返回当前来源字符串或 `None`。插件配置字段与基类默认读取位置不同时需要提供。
 - `set_base=`：异步函数，接收恢复上下文和目标来源字符串。`tri_state` 需要跨来源恢复时必须提供。
 
-## 维护任务
+## 手动游戏客户端更新
 
-需要在配置锁保护下执行更新、修复或其他托管维护时，通过 `maintenance_expander` 提供专用 L3。宿主沿用调度任务的资源占用、取消和收尾流程。
+手动检查或更新游戏客户端使用普通 `TaskMode.SCRIPT_CONFIG`。插件通过自己的配置触发器或面板入口提交标准要求树，并在自身任务参数中表达更新操作；L3 在自己的 `build_worker(..., device=None)` 中选择对应配置执行器。
 
-```python
-maintenance_expander=<维护账号展开任务类或 None>,
-maintenance_default_user_name=<托管级维护节点名称或 None>,
-```
+框架按普通配置任务锁定托管及真实账号，向 L3、L4 传入 `None`，不识别更新业务、不增加隐藏执行模式。共享 `default` 不对应真实账号，其配置为 `None`，由托管锁保护。插件确实需要设备时，在实际使用层显式订阅并在该层收尾中释放。
 
-- `maintenance_expander`：继承 `UserExpander` 的具体实现，写法与[L3](/developer/plugins/script-adapters/implementation.md#l3-账号展开任务)一致。
-- `maintenance_default_user_name`：提供名称时，维护任务使用托管级 `default` 节点，无需存在真实账号；未提供时按账号范围维护。
+设备插件自己的组件维护接口见[组件检查与版本更新](/developer/plugins/game-adapters/implementation.md#组件检查与版本更新)，与此处的托管脚本任务分别使用。
 
-维护 L3 同样需要构建 L4，并处理检查、准备与恢复。托管级维护的账号配置为 `None`，宿主不会为该分支选择账号覆盖的游戏会话。
+## 执行会话
 
-## 桌面分身
+托管在主会话运行时沿用通常的任务准备流程。需要在桌面分身等非主会话中执行自动代理时，在 `ScriptTypeDecl` 中声明 `execution_session_check`，并在 `supported_modes` 中包含 `TaskMode.AUTO_PROXY`。
 
-插件通过 `desktop_session_check` 判断当前配置能否在桌面分身中执行。宿主从全局桌面分身设置取得运行目标，插件提供能力检查和需要在分身内执行的动作。
+### 检查执行条件
+
+宿主将托管配置和 `ExecutionSessionCheckContext` 传给同步检查函数。插件可以通过 `context.session` 读取目标会话。_以下示例要求托管已选择游戏_，其他专项应按自己的运行条件检查。
 
 ```python
-desktop_session_check=<同步桌面分身检查函数或 None>,
-```
-
-```python
-from auto_mas_core.adapters.script import DesktopSessionCheckReason
-
-
-def <同步桌面分身检查函数>(
-    config: <托管配置类>, elevated: bool
-) -> DesktopSessionCheckReason | None:
-    <检查当前托管配置及所需权限>
-    return <不支持原因或 None>
-```
-
-- `elevated`：宿主当前是否已提权。
-- `<不支持原因或 None>`：选择以下返回值。
-  - `None`：当前配置支持桌面分身。
-  - `"admin_required"`：需要管理员权限。
-  - `"unsupported_config"`：当前配置不支持。
-
-检查需要读取资源时，可以返回一个无参数的同步函数，由宿主的详情和预览流程在工作线程中执行。该函数同样返回上述原因或 `None`。
-
-### 分身内动作
-
-插件通过 SDK 取得当前桌面目标，再将需要操作分身窗口的动作交给分身执行。Python 任务编排继续留在主会话中。
-
-```python
+from auto_mas_core import ScriptEntry
 from auto_mas_core.adapters.script import (
-    current_desktop_target,
-    in_desktop_session,
-    request_desktop_action,
+    ExecutionSessionCheckContext,
+    ExecutionSessionCheckReason,
 )
 
 
-if in_desktop_session():
-    desktop = current_desktop_target()
-    <退出码>, <动作结果> = await request_desktop_action(
-        desktop,
-        "<动作名称>",
-        <动作参数字典>,
-    )
+def check_session(
+    script: ScriptEntry, context: ExecutionSessionCheckContext
+) -> ExecutionSessionCheckReason | None:
+    if script.game.game_id == "-":
+        return "unsupported_config"
+    return None
 ```
 
-- `<动作名称>`：宿主提供的动作，或插件在自身 `desktop_actions` 模块中实现的动作。
-- `<动作参数字典>`：字符串键映射到字符串、布尔值、浮点数或 `None` 的字典，按对应动作约定填写。
+在 `ScriptTypeDecl` 中填写 `execution_session_check=check_session`。返回 `None` 表示允许执行，`"unsupported_config"` 表示当前配置不支持。需要进行耗时检查时，可以返回一个无参函数，宿主在线程中执行并取得相同形式的结果。
 
-托管任务启动的进程需要沿用宿主的进程归属和停止确认，使取消与收尾能够等待实际进程结束。
+### 声明占用槽位
+
+多个托管共用安装目录并需要区分槽位时，可声明 `execution_session_used_slots`。宿主传入托管配置和本次选中的账号 UID 集合（`frozenset[str]`），由掌握完整配置的主进程计算占用情况，返回 `set[int]`。子执行器只接收所需的槽位编号。
+
+### 准备执行环境
+
+需要预先安装资源时，声明异步函数 `execution_session_prepare(task, script)`。两个参数分别是 `TaskScriptItem` 和 `ScriptEntry`。主进程在持有托管锁时调用，准备失败或取消时不启动子执行器。准备结束后释放安装占用，由子执行器重新取得并核对。资源预下载只负责取得文件。
+
+### 在子执行器中运行
+
+L3 和 L4 在目标会话内调用本地进程接口。需要区分运行位置时，从 `auto_mas_core.execution_session` 导入 `is_worker` 并调用 `is_worker()`。插件无需再为跨会话调用登记动作。
 
 ## 账号创建
 
@@ -234,9 +211,7 @@ new_user_defaults=<账号初始值构建函数或 None>,
   - `"wizard"`：通过插件提供的首次账号向导创建。
 - `new_user_defaults`：无参数同步函数，返回账号初始配置字典，宿主在公共创建入口使用。已有账号仍按配置类读取。
 
-新账号提交后需要创建数据或补充配置时，使用[账号配置操作](/developer/plugins/script-adapters/implementation.md#账号配置操作)中的 `on_user_added()`。
-
-**即将移除**：`on_user_added()` 已列入清理计划，后续将改为订阅账号集合的 `add` 信号，需要在创建成功后执行的操作通过 `on_commit()` 登记。
+新账号需要创建数据或补充配置时，订阅账号集合的运行时 `add` 信号。需要在创建成功后才执行的操作通过 `on_commit()` 登记；后置处理失败仍保留新账号并反馈原因。见[加载与保存](/developer/plugins/script-adapters/implementation.md#加载与保存)。
 
 ## 游戏活动
 

@@ -23,7 +23,7 @@ AUTO-MAS 主仓库包含 Python 后端、Vue 渲染端和 Electron 桌面外壳�
 ### 代码放置原则
 
 - **按职责分层。** 路由处理输入输出，应用级编排交给 `core` 或对应服务。共享模型保存结构和约束，任务执行交给 `task` 及对应适配。功能优先放在所属层的单文件中，确需拆分时在该层建立功能包。只有大型核心组件需要把可独立复用的基础机制与主程序编排分开时，才在 `app/` 下另建基础包。
-- **从组件公开入口调用。** 核心组件由所属模块持有单例，可从 `app.core` 按需取得，例如 `Config`、`Notify`。简单组件可在一个文件中定义实现和单例，复杂组件在自己的包内按职责分文件。每次任务独立创建的对象由对应任务管理。
+- **从组件公开入口调用。** 核心组件由所属模块持有单例，可从 `app.core` 按需取得，_例如 `Config`、`Notify`。_ 简单组件可在一个文件中定义实现和单例，复杂组件在自己的包内按职责分文件。每次任务独立创建的对象由对应任务管理。
 - **配置分成框架、声明和应用管理。** 通用机制归 `app/config/`，业务字段归 `app/models/config/`，启动加载、业务读写、升级和备份归 `app/core/config/`。应用代码通过 `Config` 的路径属性定位资源与用户文件，独立工具所需的路径由调用方传入。
 - **跨平台实现留在功能内部。** `services`、`utils` 和 `tools` 各自提供统一的公开入口。独立工具由调用方提供配置和上下文，调用方也负责配置回写、调度或通知。
 
@@ -36,7 +36,7 @@ AUTO-MAS 主仓库包含 Python 后端、Vue 渲染端和 Electron 桌面外壳�
 | 路径                                                                 | 职责                                                                                                                                                   |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `frontend/src/router/`                                               | 声明页面路由、导航和专项编辑器入口。                                                                                                                   |
-| `frontend/src/views/`                                                | 路由页面及其业务流程。模块页面通常使用 `views/<模块>/index.vue`，也可以是单个页面文件。模块专用组件和逻辑随页面放置，例如 `views/<模块>/components/`。 |
+| `frontend/src/views/`                                                | 路由页面及其业务流程。模块页面通常使用 `views/<模块>/index.vue`，也可以是单个页面文件。模块专用组件和逻辑随页面放置，_例如 `views/<模块>/components/`。_ |
 | `frontend/src/components/`                                           | 多个页面共用的组件。                                                                                                                                   |
 | `frontend/src/composables/`                                          | 跨页面复用的组合式函数。`useXxxApi.ts` 封装面向业务的请求，页面负责提交后的导航、弹窗和局部状态。                                                      |
 | `frontend/src/api/`                                                  | 由后端 OpenAPI 生成的客户端、请求服务和接口类型。后端契约变化时通过生成命令更新。                                                                      |
@@ -66,3 +66,18 @@ AUTO-MAS 主仓库包含 Python 后端、Vue 渲染端和 Electron 桌面外壳�
 | `tests/`、`frontend/e2e/`                                                | Python 测试与 Playwright 测试。前端的 `*.test.ts` 与被测模块就近放置。 |
 | `pyproject.toml`、`uv.lock`、`.python-version`                           | Python 项目和依赖声明、依赖锁文件、解释器版本。                        |
 | `frontend/package.json`、`frontend/yarn.lock`、`frontend/vite.config.ts` | 前端依赖和命令、依赖锁文件、Vite 配置。                                |
+
+## 桌面端与插件环境
+
+| 源码入口 | 用途 |
+| --- | --- |
+| `frontend/electron/services/` | `startupHandoff.ts` 负责启动接管，`pluginBatchService.ts`、`fullUpgrade.ts`、`onlineHotUpdate.ts` 分别处理插件批次、整包升级和热更新。 |
+| `app/plugin/runtime/` | 读取真实 SDK、发现插件、查询发行信息并构造求解输入。 |
+| `app/core/plugin/` | `manager.py` 编排插件生命周期，`batch_lifecycle.py` 负责在线批次的计划、旧实例处理和执行回执。 |
+| `app/core/change_drain.py`、`app/core/timer.py` | 暂停接单、处理在途任务及恢复定时任务。 |
+| `plugins/auto_mas_core/` | Core 系统插件和插件开发 SDK 的公开导出。 |
+| [Runtime](https://github.com/AUTO-MAS-Project/AUTO-MAS-Runtime) | 准备、切换和恢复后端运行环境。 |
+| [Setup](https://github.com/AUTO-MAS-Project/AUTO-MAS-Setup) | 安装桌面程序，接管整包升级。 |
+| [Plugin Index](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Index) | 采集插件发行信息并更新市场目录。 |
+
+各部分的调用顺序见[启动与更新](/developer/core/startup.md)。

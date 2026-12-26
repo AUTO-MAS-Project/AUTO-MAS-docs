@@ -1,6 +1,6 @@
 # 项目更新
 
-MFW、M9A、MSS 更新的是各托管运行的 MaaFramework 项目。项目更新插件 `maafw_project_update` 负责下载、构建、预检与[切换视图](./import-and-payload.md)。本页按插件草稿及宿主 SDK `5.10.0b2.dev2` 说明。
+MFW、M9A、MSS 更新的是各托管运行的 MaaFramework 项目。项目更新插件 `maafw_project_update` 负责下载、构建、预检与[切换视图](/developer/plugins/script-adapters/mfw/import-and-payload.md)。本页按插件草稿及宿主 SDK `5.10.0b2.dev2` 说明。
 
 ## 更新触发路径
 
@@ -24,7 +24,7 @@ MFW、M9A、MSS 更新的是各托管运行的 MaaFramework 项目。项目更�
 3. **获取发行包。** `transport.download_resumable()` 按配置处理代理、镜像、缓存和断点续传，传递进度与取消令牌。满足条件的 GitHub 全量包可以走区间差量。
 4. **构建和预检。** 从当前载荷构建暂存目录，按投影规则筛选包内文件。实际准备新版本的运行环境，验证通过后才登记载荷。
 5. **登记并切换。** 登记成功后推进该渠道的组版本，切换触发托管并传播到同组空闲成员。登记前停止或失败时丢弃未完成的暂存结果。已经登记的载荷可能暂时还没有被所有视图采用。
-6. **确认环境。** 切换后按需确认[运行环境](./runtime-env.md)。运行中的同组托管可在正常收尾或下一轮运行前同步。运行前更新和环境确认发生在单个账号的运行时限之外。
+6. **确认环境。** 切换后按需确认[运行环境](/developer/plugins/script-adapters/mfw/runtime-env.md)。运行中的同组托管可在正常收尾或下一轮运行前同步。运行前更新和环境确认发生在单个账号的运行时限之外。
 
 直接 HTTP 的 `apply` 在托管运行时拒绝操作，整段持有当前视图的预约，等待谱系锁的上限为 5 秒。运行前更新在切换视图时另取预约，暂时无法切换时留待后续同步。排查忙碌提示时应区分项目已在更新、托管正在运行和视图被其他操作占用。
 
@@ -47,7 +47,7 @@ MFW、M9A、MSS 更新的是各托管运行的 MaaFramework 项目。项目更�
 
 `core/project_update/apply.py` 中的 `build_package_plan()` 负责枚举需要落盘的条目。改变投影口径时，还要同步检查 `range_delta._check_layout()`。全量更新根据以下边界清理旧文件。
 
-- 删除上一个包包含而新包已移除的条目，以及从本地导入、位于新 interface 资源目录内且新包未包含的旧条目。保留资源目录外的用户文件，例如 `preset/` 下的自建预设。
+- 删除上一个包包含而新包已移除的条目，以及从本地导入、位于新 interface 资源目录内且新包未包含的旧条目。保留资源目录外的用户文件，_例如 `preset/` 下的自建预设。_
 - 清理新包淘汰的外壳原生库位置。新包完整接管原生库目录、`MaaAgentBinary/` 或项目自带解释器目录时，移除其中新包没有的文件，避免混装（[#659][659]、[#1144][1144]、[#1157][1157]）。
 - 资源目录、Agent 代码目录及与它们存在包含关系的目录不按整目录接管。解释器如果恰好在 Agent 目录下，也要先检查这个边界。
 - 本地修改过的受管文件按新版本替换，旧内容留档（[#810][810]）。手工装进自带解释器的额外依赖可能在全量更新后消失，请在项目的依赖清单里声明它们。
@@ -78,7 +78,7 @@ MFW、M9A、MSS 更新的是各托管运行的 MaaFramework 项目。项目更�
 
 ## 更新面板与进度回放
 
-[专项面板](./frontend.md)用操作状态和最终通知展示结果。需要在程序里恢复手动更新记录时，使用项目插件的[手动作业接口][job]。以下请求体中的 UUID 应替换为实际托管 ID。
+[专项面板](/developer/plugins/script-adapters/mfw/frontend.md)用操作状态和最终通知展示结果。需要在程序里恢复手动更新记录时，使用项目插件的[手动作业接口][job]。以下请求体中的 UUID 应替换为实际托管 ID。
 
 ```http
 POST /api/plugin/maafw_project_update/maafw/update
@@ -102,11 +102,11 @@ Content-Type: application/json
 
 ## 限制
 
-- 版本发现需要有效的项目版本和来源信息。Mirror 酱依赖 `mirrorchyan_rid`，GitHub 可以按项目声明的 `github` 仓库查找发行版本。跟随来源目录时应[同步本地来源](./import-and-payload.md#开发者模式)。
+- 版本发现需要有效的项目版本和来源信息。Mirror 酱依赖 `mirrorchyan_rid`，GitHub 可以按项目声明的 `github` 仓库查找发行版本。跟随来源目录时应[同步本地来源](/developer/plugins/script-adapters/mfw/import-and-payload.md#开发者模式)。
 - 记录保存在后端进程内，下次手动更新、插件停用或后端退出后清除。专项编辑页的服务操作没有自动接入上述回放记录。环境准备的 HTTP 响应带有阶段日志，服务调用方通过各自作业的 `poll` 取事件，均不依赖专用 WebSocket。
 - 手动 HTTP 更新没有用户停止按钮。关闭请求只结束等待。宿主关闭后台任务组时，插件给正在进行的文件事务设置停止令牌，等其停写后再释放预约。取消、断线和重载行为可参阅[进度回归测试][tests]。
 
-[panel]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW-Adapter/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/panel_api.py#L308-L347
+[panel]: https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-maafw/blob/75cfc8f32cbe2f28440e911b19277c470685bbc8/src/maafw_adapter/panel_api.py#L308-L347
 [session]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/project_session.py#L1147-L1255
 [views]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/host/view_update.py#L476-L531
 [range]: https://github.com/AUTO-MAS-Project/AUTO-MAS-MaaFW/blob/da1f683425fb06d2d5d716de2a443ace11e20e18/packages/auto-mas-maafw-project-update/src/maafw_project_update/core/project_update/range_delta.py#L94-L158

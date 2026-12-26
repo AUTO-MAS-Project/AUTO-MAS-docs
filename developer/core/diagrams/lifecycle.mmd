@@ -1,0 +1,9 @@
+flowchart TD
+ A["已登记 · unloaded"] -->|加载成功| B["已停用 · disabled"]
+ A -->|加载失败| F["加载故障 · fault_load"]
+ B -->|启用| C["已启用 · enabled"]
+ C -->|停用| B
+ C -->|重载成功| C
+ B -->|启用阶段故障| G["运行故障 · fault_runtime"]
+ C -->|运行故障| G
+ B -->|卸载| D["移除登记"]

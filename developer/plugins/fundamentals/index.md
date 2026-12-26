@@ -2,7 +2,24 @@
 
 本章节介绍插件的工作机制、开发方法和发布流程。宿主与插件如何声明兼容版本，见[开发与调试](/developer/getting-start/develop.md)。
 
+## 选择插件类型
+
+从[最小源码插件](/developer/plugins/fundamentals/develop.md)开始，按需要继承以下基类。所有类型均在包入口导出 `PLUGIN` 类。
+
+| 用途 | 基类 | 开发文档 |
+| --- | --- | --- |
+| 提供服务、接口或插件设置 | `BasePlugin` | [声明插件能力](/developer/plugins/fundamentals/service.md) |
+| 在工具箱中提供独立工具 | `ToolPlugin` | [工具插件](/developer/plugins/tool-plugins/index.md) |
+| 管理游戏客户端或模拟器 | `GameAdapterPlugin` | [游戏适配插件](/developer/plugins/game-adapters.md) |
+| 管理外部脚本、账号及任务 | `ScriptAdapterPlugin` | [托管适配插件](/developer/plugins/script-adapters/index.md) |
+
+插件通过 `auto_mas_core` 公开导入的类型和方法[调用宿主能力](/developer/plugins/fundamentals/host-capabilities.md)。需要自定义配置页面时，见[开发插件界面](/developer/plugins/fundamentals/frontend.md)。发布前请对实际的 wheel 执行[合规检查](/developer/plugins/fundamentals/compliance.md)。
+
 ## 术语解释
+
+### 插件身份
+
+_以一个示例项目为例，`auto-mas-hello-demo` 是安装和求解使用的发行包名，`hello_demo` 是 Python 导入包名，`auto-mas-id:hello_demo` 中的 `hello_demo` 是宿主识别该插件的 ID。_ 适配插件还要声明类型键，用于识别相应的配置类型。更新已有项目时保持这些标识稳定。
 
 ### 宿主
 
@@ -10,11 +27,11 @@
 
 ### 插件注册项 | PluginRecord
 
-宿主管理插件的入口，除市场操作外的所有插件相关内容均可以通过插件注册表访问。每个插件对应一条注册项记录，注册项记录插件身份、来源、版本等插件信息，通过触发器提供所有生命周期操作的入口，持有宿主加载的插件类和启用时创建的插件实例。
+宿主为每个已登记的插件保存一条记录，包含身份、来源、版本、运行状态和错误信息。宿主加载后持有插件类，启用后才创建插件实例。
 
 ### 插件市场条目 | PluginMeta
 
-宿主展示插件发行信息和发起市场插件安装或更新的入口。每条市场条目记录一个可安装的发行版，包含插件 ID、发行包名、版本、名称和简介。用户通过条目的 `info.install` 触发器请求安装或更新，由插件管理器按条目指定的发行版执行操作。
+宿主展示插件发行信息和发起市场插件安装或更新的入口。每条市场条目记录一个可安装的发行版，包含插件 ID、发行包名、版本、名称和简介。用户从市场选择要安装或升级的插件，实际装入的版本和操作结果见[插件批量变更](/developer/core/plugin-environment.md#插件批量变更)。
 
 ### 插件基类 | BasePlugin
 
@@ -26,7 +43,7 @@ SDK 提供给所有插件类继承的公共基类。`BasePlugin` 定义插件的
 
 ### 插件实例
 
-宿主启用插件时，根据已加载的插件类创建的运行对象。宿主向实例传入注册项和插件配置，并为它绑定服务查询入口和后台任务组。宿主通过实例调用生命周期钩子和插件声明的服务方法。插件停用后，宿主释放实例，再次启用时创建新实例。
+宿主启用插件时，根据已加载的插件类创建的运行对象。宿主向实例传入注册项和插件配置，并为它绑定服务查询入口、后台任务组和界面消息转接入口。宿主通过实例调用生命周期钩子和插件声明的服务方法。插件停用后，宿主释放实例，再次启用时创建新实例。
 
 ### 插件配置 | PluginConfig
 
@@ -71,6 +88,9 @@ class <插件类>(BasePlugin):
     async def on_enable(self) -> None:
         ...
 
+    async def teardown_blockers(self) -> list[str]:
+        return []
+
     async def pre_disable(self) -> None:
         ...
 
@@ -100,6 +120,7 @@ class <插件类>(BasePlugin):
   - `pre_enable()`：宿主创建实例后调用，插件可检查外部程序或运行环境。
   - `on_enable()`：宿主启用必需服务的提供方并激活插件配置后调用，插件可创建客户端或订阅信号。
 - **停用**：插件检查能否结束当前工作，再释放启用时取得的资源。
+  - `teardown_blockers()`：返回当前不能停用、重载或卸载的原因，详见[操作前检查](/developer/plugins/fundamentals/runtime.md#操作前检查)。
   - `pre_disable()`：宿主处理停用前调用，插件可检查配置会话等业务操作是否已结束。
   - `on_disable()`：宿主在撤销服务和路由登记前调用，插件可关闭客户端、进程或订阅。
 - **重载**：插件可以在旧实例上检查重载条件并保存跨重载所需的状态。
