@@ -12,7 +12,7 @@ date: 2026-12-26
 
 See the [Desktop Session compatibility table](/en/docs/script-guide/#desktop-session) for the applicable build and queue requirements.
 
-> Desktop Sessions are an AUTO-MAS execution-session capability, separate from the **PC - desktop clone** game controller option, which is still an unavailable placeholder in instance settings.
+Desktop Sessions are an AUTO-MAS **execution-session** capability: choose where a queue item runs through its execution session. When running BetterGI in Desktop Sessions or Local multi-user RDP, leave the game controller at its default **PC - foreground**. The **PC - desktop clone** option in instance settings is still an unavailable game-controller placeholder and is a separate feature.
 
 ## Understanding how the specialization works now
 
