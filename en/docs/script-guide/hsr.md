@@ -6,6 +6,10 @@ date: 2026-06-17
 
 # HSR Honkai Star Rail Configuration Guide
 
+::: danger End of support
+The HSR script type is no longer supported and was removed in `v5.10.0-beta2`. Use the new `SRA` or `March 7th` script type instead.
+:::
+
 ## Desktop session
 
 **Supported.** Use March7thAssistant or SRA with the PC client.

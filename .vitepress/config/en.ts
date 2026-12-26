@@ -40,7 +40,7 @@ export const enThemeConfig = {
                 collapsed: true,
                 items: [
                     { text: "Task Scheduler", link: "/en/docs/task-scheduler" },
-                    { text: "Desktop Session", link: "/en/docs/advanced-features/desktop-session" },
+                    { text: "Execution Sessions", link: "/en/docs/advanced-features/desktop-session" },
                     { text: "Emulator Management", link: "/en/docs/advanced-features/emulator" },
                     { text: "Game Check-in", link: "/en/docs/advanced-features/game-sign" },
                 ],

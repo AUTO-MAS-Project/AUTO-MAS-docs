@@ -40,7 +40,7 @@ export const zhThemeConfig = {
                 collapsed: true,
                 items: [
                     { text: "任务调度", link: "/docs/task-scheduler" },
-                    { text: "桌面分身", link: "/docs/advanced-features/desktop-session" },
+                    { text: "执行会话", link: "/docs/advanced-features/desktop-session" },
                     { text: "模拟器管理", link: "/docs/advanced-features/emulator" },
                     { text: "游戏签到工具", link: "/docs/advanced-features/game-sign" },
                 ],
