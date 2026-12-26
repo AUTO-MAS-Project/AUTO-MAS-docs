@@ -10,24 +10,24 @@ Execution Sessions (Desktop Sessions / Local multi-user RDP) are an experimental
 
 Every managed script in a queue must meet the target session's conditions. When temporarily launching in **Desktop Sessions**, unsupported items can be confirmed for the main session or skipped. When temporarily launching in **Local multi-user RDP**, if any item is unsupported, nothing is dispatched and nothing is rerouted to the main desktop. See the [Execution Sessions guide](/en/docs/advanced-features/desktop-session) for startup and troubleshooting.
 
-| Managed script | Desktop Sessions | Local multi-user RDP | Conditions and notes |
-| --- | --- | --- | --- |
-| [MAA](/en/docs/script-guide/maa#desktop-session) | Unsupported | Unsupported | Run emulator tasks in the main session. |
-| [MaaEnd](/en/docs/script-guide/maaend#desktop-session) | Conditional | Conditional | Requires a configured install path and the `PC - Foreground` controller. Run emulator tasks in the main session. |
-| SRC | Unsupported | Unsupported | Run emulator tasks in the main session. |
-| [M9A](/en/docs/script-guide/m9a#desktop-session) | Conditional | Conditional | Requires an imported project with a Win32 controller selected in the active run plan. Run the usual ADB configuration in the main session. |
-| [MFW projects](/en/docs/script-guide/maafw#desktop-session) | Conditional | Conditional | Requires an imported project with a Win32 controller selected in the active run plan. Run ADB and other controllers in the main session. |
-| MSS | Conditional | Conditional | Requires an imported project with a Win32 controller selected in the active run plan. Run ADB and other controllers in the main session. |
-| [General scripts](/en/docs/script-guide/general#desktop-session) | Unsupported | Unsupported | Only script adapter plugins currently support non-main execution sessions. Run general scripts in the main session. |
-| [ok-ww](/en/docs/script-guide/okww#desktop-session) | Supported | Supported | For the Wuthering Waves PC client. |
-| ok-nte | Supported | Supported | For the Neverness to Everness PC client. |
-| ok-ap | Supported | Unsupported | For the Azur Promilia PC client. Currently supports Desktop Sessions only. |
-| [March7thAssistant (M7A)](/en/docs/script-guide/hsr#desktop-session) | Supported | Supported | For the Honkai: Star Rail PC client. Do not enable March7th's built-in Desktop Twin at the same time. |
-| [SRA](/en/docs/script-guide/hsr#desktop-session) | Conditional | Conditional | Requires `cli` mode with `sra-cli.exe` and no custom arguments. The target account must have a matching v4 plan with cloud game, retry on failure, start game, and post-task action all disabled (for an already-open local game). |
-| [BetterGI](/en/docs/script-guide/bettergi#desktop-session) | Supported | Supported | For the Genshin Impact PC client. |
-| Zenless Zone Zero One Dragon (ZZZ-OD) | Supported | Supported | For the Zenless Zone Zero PC client. |
-| BAAH | Unsupported | Unsupported | Run emulator tasks in the main session. |
-| Whimbox | Supported | Supported | For the Infinity Nikki PC client. |
+| Managed script                                                       | Desktop Sessions | Local multi-user RDP | Conditions and notes                                                                                                                                                                                                               |
+| -------------------------------------------------------------------- | ---------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [MAA](/en/docs/script-guide/maa#desktop-session)                     | Unsupported      | Unsupported          | Run emulator tasks in the main session.                                                                                                                                                                                            |
+| [MaaEnd](/en/docs/script-guide/maaend#desktop-session)               | Conditional      | Conditional          | Requires a configured install path and the `PC - Foreground` controller. Run emulator tasks in the main session.                                                                                                                   |
+| SRC                                                                  | Unsupported      | Unsupported          | Run emulator tasks in the main session.                                                                                                                                                                                            |
+| [M9A](/en/docs/script-guide/m9a#desktop-session)                     | Conditional      | Conditional          | Requires an imported project with a Win32 controller selected in the active run plan. Run the usual ADB configuration in the main session.                                                                                         |
+| [MFW projects](/en/docs/script-guide/maafw#desktop-session)          | Conditional      | Conditional          | Requires an imported project with a Win32 controller selected in the active run plan. Run ADB and other controllers in the main session.                                                                                           |
+| MSS                                                                  | Conditional      | Conditional          | Requires an imported project with a Win32 controller selected in the active run plan. Run ADB and other controllers in the main session.                                                                                           |
+| [General scripts](/en/docs/script-guide/general#desktop-session)     | Unsupported      | Unsupported          | Only script adapter plugins currently support non-main execution sessions. Run general scripts in the main session.                                                                                                                |
+| [ok-ww](/en/docs/script-guide/okww#desktop-session)                  | Supported        | Supported            | For the Wuthering Waves PC client.                                                                                                                                                                                                 |
+| ok-nte                                                               | Supported        | Supported            | For the Neverness to Everness PC client.                                                                                                                                                                                           |
+| ok-ap                                                                | Supported        | Unsupported          | For the Azur Promilia PC client. Currently supports Desktop Sessions only.                                                                                                                                                         |
+| [March7thAssistant (M7A)](/en/docs/script-guide/hsr#desktop-session) | Supported        | Supported            | For the Honkai: Star Rail PC client. Do not enable March7th's built-in Desktop Twin at the same time.                                                                                                                              |
+| [SRA](/en/docs/script-guide/hsr#desktop-session)                     | Conditional      | Conditional          | Requires `cli` mode with `sra-cli.exe` and no custom arguments. The target account must have a matching v4 plan with cloud game, retry on failure, start game, and post-task action all disabled (for an already-open local game). |
+| [BetterGI](/en/docs/script-guide/bettergi#desktop-session)           | Supported        | Supported            | For the Genshin Impact PC client.                                                                                                                                                                                                  |
+| Zenless Zone Zero One Dragon (ZZZ-OD)                                | Supported        | Supported            | For the Zenless Zone Zero PC client.                                                                                                                                                                                               |
+| BAAH                                                                 | Unsupported      | Unsupported          | Run emulator tasks in the main session.                                                                                                                                                                                            |
+| Whimbox                                                              | Supported        | Supported            | For the Infinity Nikki PC client.                                                                                                                                                                                                  |
 
 ## Guide Index
 
@@ -94,10 +94,10 @@ Honkai: Star Rail - March7thAssistant (M7A) + StarRailAssistant (SRA)
 
 Genshin Impact - BetterGI
 
-- Native GUI configuration; accounts are managed natively by BetterGI, complex settings are done in BetterGI's interface
-- Manages the One Dragon built-in config groups (8 toggles) and custom config groups independently per account
-- Supports reward party, combat party, and auto-battle strategy fields, auto-reading combat scripts under `User/AutoFight`
-- Account switching, notifications, and extra scripts can each be configured independently
+- Shared, independent, and native configuration sources; shared tasks apply to multiple accounts at once
+- Orchestrate the OneDragon queue in MAS, covering 8 built-in tasks, custom config groups, JavaScript, recordings, and map tracking
+- Scene-based automatic team selection, advanced AutoFight strategies, and per-group pathing settings
+- Game and BetterGI updates, two account-switching methods, error screenshots, route reports, and OBS failure replay
 
 ---
 
