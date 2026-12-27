@@ -1,7 +1,7 @@
 ---
 title: BetterGI Configuration Guide
 description: Genshin Impact - BetterGI specialization configuration guide
-date: 2026-12-26
+date: 2026-12-27
 ---
 
 # BetterGI Configuration Guide
@@ -20,21 +20,28 @@ Desktop Sessions are an AUTO-MAS **execution-session** capability: choose where 
 
 Unlike earlier versions, the specialization is no longer just a handful of extra switches layered onto BetterGI's native interface: **under the Shared configuration and Independent configuration sources, AUTO-MAS manages the complete task configuration.** In most cases, you only need to edit in AUTO-MAS and do not need to create a OneDragon configuration in BetterGI first. Only when you explicitly choose Native does the account directly use the configuration saved by BetterGI itself.
 
-This guide reflects adapter 2.0.3 with AUTO-MAS v5.10.0-beta.4. In this guide, "on" means the capsule toggle is lit.
+Compared with the previous version, tasks are no longer placed in one freely mixed queue. They are split into three flows with a fixed order: **Activity flow → Daily flow → Free flow**. The Daily flow also has its own fixed internal order: only the combat instances inside **Stamina** can be freely reordered. Config groups, JavaScript, recordings, and map tracking that are not default tasks go into the Free flow and run after Daily.
 
-<Box :items="[
-{ name: 'BetterGI GitHub', link: 'https://github.com/babalae/better-genshin-impact', image: { light: '/icons/github.svg', dark: '/icons/github-dark.svg', }, },
-]"/>
+> **Document scope:** This guide covers the adapter build that merged the three-flow refactor on 2026-12-27 (`main`) with AUTO-MAS v5.10.0-beta.4. At the time of writing, the latest Plugin Center release, 2.0.4, does not include the three flows yet. If your account page has no **Flow settings** area, check your plugin version first and do not compare the guide with the old single-queue interface.
+
+### Current rollout status of the three flows
+
+The Flow settings area shows **Three flows are being rolled out in stages** at the top. Here is what each part actually does today:
+
+- **Daily flow and Free flow are already wired to the new three-flow runner.** Daily runs its stamina group and daily rewards inside one native BetterGI container; Free runs separately after Daily.
+- **The Activity flow has its entry and task settings only; it does not execute yet.** Neither the host's read-only activity schedule nor BetterGI's strict native "activity bonus only" executor is available. Whether the flow and its tasks are on or off, a run records only a skip for Activity. It does not launch BetterGI, spend resin, or fall back to ordinary ley line blossom, domain, or Stygian Onslaught tasks.
+- **The task report, drop statistics, and open-world route section still use the legacy compatibility display.** Run logs give a summary for Activity, Daily, and Free, but the step table, notification layout, and similar output are not yet divided into three flows.
+- **The three flows require AUTO-MAS itself to run as administrator.** Without elevation, the run stops with an error before BetterGI is launched. See below.
 
 ## Installation and quick start
 
 1. Download and extract BetterGI from the [official BetterGI repository](https://github.com/babalae/better-genshin-impact). A path without Chinese characters is recommended. Open BetterGI once first to complete basic setup such as signing in and setting the game path.
-2. Install and enable the **BetterGI** specialization in the AUTO-MAS **Plugin Center**. AUTO-MAS and the plugin versions must be compatible; adapter 2.0.3, which this guide covers, requires `auto-mas-core==5.10.0b4`, corresponding to AUTO-MAS v5.10.0-beta.4.
+2. Install and enable the **BetterGI** specialization in the AUTO-MAS **Plugin Center**. The three-flow build depends on `auto-mas-core>=5.10.0b4,<5.11`, corresponding to AUTO-MAS v5.10.0-beta.4 and later 5.10 releases; this guide uses v5.10.0-beta.4.
 3. Create a BetterGI instance, select the installation folder containing `BetterGI.exe`, and configure program updates, game options, and run options as needed.
-4. Add an account, enter the game account, server, and game client path, choose a configuration source, and configure the account's OneDragon tasks.
-5. Add the account to the scheduling queue.
+4. Add an account, enter the game account, server, and game client path, choose a configuration source, then open the account page's **Flow settings** and review the Daily flow and, if needed, the Free flow.
+5. Add the account to the scheduling queue, and start AUTO-MAS **as administrator** before running tasks.
 
-> **Upgrading from an older version:** AUTO-MAS recognizes legacy built-in BetterGI instances during an upgrade and keeps their existing accounts, queues, and configuration folders, so you do not need to recreate them. Old configurations are migrated compatibly when loaded. After upgrading, it is still a good idea to review the configuration source, team configuration, and notification options once.
+> **Upgrading from an older version:** AUTO-MAS recognizes legacy built-in BetterGI instances during an upgrade and keeps their existing accounts, legacy queue data, and configuration folders, so you do not need to recreate them. **The first time you open the account page's Flow settings after upgrading**, the specialization automatically migrates the old single queue into three flows and saves it. Only after that save does the account run under the three-flow runner. The migration replaces the old cross-category mixed order with the fixed "Daily → Free" order; see [How the legacy single queue is migrated](#how-the-legacy-single-queue-is-migrated). After upgrading, it is still a good idea to review the configuration source, daily order, team configuration, and notification options once.
 
 ## Instance settings
 
@@ -46,7 +53,7 @@ Instance settings are the runtime environment and update policy shared by all ac
 | **BetterGI installation folder**      | Must be the folder containing `BetterGI.exe`; this is checked on save. If no folder is configured, the account page prompts you to choose one first.                                                                                                                                                                                                                                                                                                                                                                  |
 | **BetterGI program updates**          | Off by default. When enabled, MAS checks for, downloads, verifies, and installs official BetterGI updates through the official installer before each automatic proxy run; ordinary failures keep the current installation. You can choose the Stable or Beta channel; Beta corresponds to BetterGI's upstream alpha builds. When enabled, you can enter a MirrorChyan CDK. Leave it empty to use the global CDK first, or GitHub if none is set.                                                                      |
 | **Game controller**                   | Only **PC - foreground** is currently available. **PC - Cloud Genshin** and **PC - desktop clone** are placeholders in the dropdown for features that are not yet available; they are not working features you can use today. These game controller options are separate from AUTO-MAS's Desktop Sessions and Local multi-user RDP execution sessions; see Desktop session above.                                                                                                                                     |
-| **Close the game after tasks finish** | On by default. Closes the Genshin client after each account's OneDragon run finishes; in a sequential multi-account run, the next account starts only after the previous one is cleaned up. A failure to close the game displays a notice but does not erase already saved task results.                                                                                                                                                                                                                              |
+| **Close the game after tasks finish** | On by default. Closes the Genshin client after the whole account run finishes; the Daily and Free flows do not close or restart the game between them. In a sequential multi-account run, the next account starts only after the previous one is cleaned up. A failure to close the game displays a notice but does not erase already saved task results.                                                                                                                                                             |
 | **Manage game updates**               | Off by default. When enabled, before each account starts its tasks MAS attempts to apply official incremental updates and updates installed voice packs together. Only the official (CN) and global clients are supported, not the Bilibili client. When no delta package is available or the channel cannot be identified, MAS keeps the old client or hands over to the official launcher rather than forcing a full update. If an update is confirmed necessary but fails, that account's current task is aborted. |
 
 ### How accounts switch and run
@@ -60,16 +67,16 @@ Leaving **Account** empty on the account page means no account switch is perform
 
 ### Run limits
 
-| Setting                         | Default     | What it actually means                                                                                                                                                   |
-| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Total per-account run limit** | 120 minutes | The overall limit including launch, waiting, account switching, and all retries. Continuous log output does not extend it. Supports 1–9999 minutes.                      |
-| **Runs per day**                | 0           | Counted per account, not once for the whole instance per day. The default 0 means unlimited; once the limit is reached, that account is skipped for the rest of the day. |
-| **Retry limit**                 | 3           | This is the **total number of attempts**. The default allows at most 3 rounds, not 3 additional retries after the first attempt. The minimum is 1.                       |
-| **Run timeout**                 | 10 minutes  | An idle timeout based on how long the log has produced no new output, not total run time. New log output restarts the timer.                                             |
+| Setting                         | Default     | What it actually means                                                                                                                                                                                                          |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Total per-account run limit** | 120 minutes | The overall limit for the whole account run, including launch, waiting, account switching, all flows, and cleanup. Continuous log output does not extend it. Supports 1–9999 minutes.                                           |
+| **Runs per day**                | 0           | Counted per account, not once for the whole instance per day. The default 0 means unlimited; once the limit is reached, that account is skipped for the rest of the day.                                                        |
+| **Retry limit**                 | 3           | Used only by the legacy single-queue runner that has not been migrated. The three flows do not use this value: in each dispatch, each flow launches BetterGI normally at most once and does not retry automatically on failure. |
+| **Run timeout**                 | 10 minutes  | An idle timeout based on how long the log has produced no new output, not total run time. New log output restarts the timer.                                                                                                    |
 
-BetterGI no longer has a separate elevation toggle: **the child process inherits AUTO-MAS's permissions**. To run BetterGI or the game with administrator rights, start AUTO-MAS itself as administrator; a non-elevated AUTO-MAS may be unable to take over or terminate an elevated process it launched.
+**With the three flows, AUTO-MAS itself must run as administrator.** The three-flow runner checks permissions before launching any process. If AUTO-MAS is not elevated, the account stops with an error and never launches BetterGI. The BetterGI child process always inherits AUTO-MAS's permissions, and there is no separate elevation switch for BetterGI: right-click AUTO-MAS and choose Run as administrator when administrator rights are needed.
 
-If the Toolbox provides the **OBS Failure Replay** service, an instance-level toggle with the same name appears under Run configuration. It is off by default and requires OBS Failure Replay to be configured and enabled in the Toolbox first. When enabled, a replay is saved and attached to the failure history only when an account under this instance **ultimately fails**. It is not saved on success, manual stop, or when the OBS conditions are not met. An unavailable replay does not affect task results.
+If the Toolbox provides the **OBS Failure Replay** service, an instance-level toggle with the same name appears under Run configuration. It is off by default and requires OBS Failure Replay to be configured and enabled in the Toolbox first. When enabled, a failed flow that finishes under OBS conditions attempts to save a replay and attach it to the corresponding failure history; it is not saved on success, manual stop, or when the OBS conditions are not met. An unavailable replay does not affect task results.
 
 ## Account settings and configuration sources
 
@@ -88,15 +95,15 @@ Each account chooses one source in Basic information. They are not three buttons
 
 | Source                        | Maintained by                                                              | Best for                                                                                                                                         | Where the data lives                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| **Shared configuration**      | One copy maintained jointly by all Shared accounts under the same instance | Multiple accounts that usually run the same tasks and should all change when you edit once                                                       | Task fields in the instance's shared section; copies in `data/{脚本ID}/Default/`               |
-| **Independent configuration** | One copy per account; the default source                                   | Most single-account setups, or accounts with different tasks                                                                                     | Task fields in the account's own configuration; copies in `data/{脚本ID}/{用户ID}/`            |
+| **Shared configuration**      | One copy maintained jointly by all Shared accounts under the same instance | Multiple accounts that usually run the same tasks and should all change when you edit once                                                       | Task fields in the instance's shared section; copies in `data/{script ID}/Default/`            |
+| **Independent configuration** | One copy per account; the default source                                   | Most single-account setups, or accounts with different tasks                                                                                     | Task fields in the account's own configuration; copies in `data/{script ID}/{user ID}/`        |
 | **Native**                    | BetterGI itself                                                            | An existing, already-maintained OneDragon configuration, with MAS responsible only for scheduling, account switching, and other surrounding work | Original configuration files in the BetterGI installation folder; does not use MAS task copies |
 
-The first two are collectively called **MAS-managed configurations**. They share the queue, team, and advanced strategy editors inside MAS. Native hides those editors and keeps only the native OneDragon name selector and the **Configure BetterGI** button. Native has no MAS task configuration that can be copied, and MAS does not automatically write task content back into a native configuration.
+The first two are collectively called **MAS-managed configurations**. They share the three-flow settings, team, and advanced strategy editors inside MAS. Native hides those editors and keeps only the native OneDragon name selector and the **Configure BetterGI** button; it does not use the three flows either. Native has no MAS task configuration that can be copied, and MAS does not automatically write task content back into a native configuration.
 
 #### What Shared configuration shares
 
-- **Shared:** the OneDragon queue and order, task settings, team table, advanced strategies, combat defaults used for temporary overrides, the plan, custom config group copies, and account-level task copies for Domains and Stygian Onslaught (such as the Training Plan and purchased items). Shared accounts use the same configuration copies.
+- **Shared:** the master switches, stamina-combat order and row switches, resin and daily reward switches, activity task settings, all task settings, team table, advanced strategies, combat defaults used for temporary overrides, the plan, custom config group copies, and account-level task copies for Domains and Stygian Onslaught (such as the Training Plan and purchased items). Shared accounts use the same configuration copies.
 - **Still per account:** the game account and password, UID, server, per-account client path, notification options, run status and history, and the cumulative successful reward-claim count for world boss hunting. A's count is never charged to B.
 - A shared account shows at the top how many accounts currently use the shared configuration. Edits here affect **all** shared accounts. If one account needs to differ, switch it to Independent configuration or Native.
 
@@ -106,19 +113,21 @@ The first time an account uses Independent configuration, MAS creates its copy f
 
 At run time, MAS temporarily materializes the effective configuration into a dedicated BetterGI slot and cleans it up afterwards. Shared mode displays that slot as `MAS共享配置` ("MAS Shared Configuration"), but the underlying physical filename may still be `MAS独立配置.json`. This is an internal name; you do not need to create or edit it by hand. Always edit tasks in AUTO-MAS. Force-killing the process or a power loss may leave temporary slots or global overrides behind, so do not manually interfere with these files before a normal finish.
 
+Under the three flows, Daily and Free each materialize their own runtime files and, when the flow ends (successfully, with a failure, or cancelled), restore the slot, temporary config groups, and global AutoFight fields they wrote according to a receipt. The configuration you save in AUTO-MAS is a read-only source; run results are never written back into it.
+
 > **Scope of isolation:** Shared and Independent isolate the configurations stored by MAS. Multiple accounts still share one BetterGI installation and its global configuration, which MAS temporarily applies before execution and restores afterwards. Therefore, do not run multiple accounts or another BetterGI task against the same installation at once in the regular main session. To run across Windows sessions, use AUTO-MAS's Desktop Sessions or Local multi-user RDP execution sessions and follow the support conditions above. Do not manually edit BetterGI's global settings during a run either; terminating the process forcibly does not guarantee that temporary changes have been restored.
 
 #### What happens when you switch to another source
 
 - **Switch to Shared configuration:** if the shared side has never been initialized, it is created from the current account's task configuration. Once the shared side has been initialized, another account switching to it simply joins that shared configuration and does not merge its own independent content into it.
 - **Switch back to Independent configuration:** you return to the independent content previously kept for this account. New edits made while using Shared are not brought back automatically; missing copy files may be filled in from the shared side.
-- Therefore, **switching the source only decides which copy to use next**. To push the complete current copy to the other side, use the explicit copy button below.
+- Flow switches and orders are task fields too, read from and saved to the current source in the same way. **Switching the source only decides which copy to use next.** To push the complete current copy to the other side, use the explicit copy button below.
 
 ### Add to shared configuration / Add to independent configuration
 
 The direction of the button at the top of the account page depends on the current source:
 
-- When the account uses Independent configuration, it shows **Add to shared configuration**. This copies the account's current task configuration to the instance's shared side; every shared account will then run with that copy.
+- When the account uses Independent configuration, it shows **Add to shared configuration**. This copies the account's current task configuration, including flow switches, order, and task parameters, to the instance's shared side; every shared account will then run with that copy.
 - When the account uses Shared configuration, it shows **Add to independent configuration**. This copies the shared task configuration to the current account's independent side. The account remains on the Shared source after copying; you must switch back to **Independent configuration** manually to use it.
 - Native does not have this button.
 
@@ -126,7 +135,7 @@ The copy overwrites same-named task fields and same-named copy files on the targ
 
 ### Config restore and backups
 
-**Config restore**, to the right of the **Task configuration** heading on the account page, lets you view backups and restore them manually. **It does not roll back automatically when a task fails**; the snapshot taken before an automatic run is there for recovery, not automatic undo.
+**Config restore**, to the right of the **Task configuration** heading on the account page, lets you view backups and restore them manually. **It does not roll back automatically when a task fails**; the snapshot taken before an automatic run is there for recovery, not automatic undo. Flow switches, order, and task parameters are MAS task fields and are backed up and restored with the corresponding source.
 
 | Backup scope                              | Who is affected by restoring it                                                                                                                                                                                  |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -142,7 +151,7 @@ This section applies to Shared configuration and Independent configuration.
 
 ### Page layout and top quick settings
 
-From top to bottom, the account page contains: Basic information (including Game client and Configuration source) → Task configuration (quick items above, left and right columns below) → Team configuration → Script hooks → Notifications. **Configure BetterGI** appears only in Native mode.
+From top to bottom, the account page contains: Basic information (including Game client and Configuration source) → Task configuration (quick items at the top, **Flow settings** below) → Team configuration → Script hooks → Notifications. **Configure BetterGI** appears only in Native mode.
 
 At the top of Task configuration:
 
@@ -152,53 +161,93 @@ At the top of Task configuration:
 - **General battle strategy:** the auto-battle strategy used as the fallback for all combat tasks. Leaving it empty is equivalent to BetterGI's built-in `根据队伍自动选择` ("Auto-select based on party"). Available strategies come from `.txt` and `.json` files under `{RootPath}/User/AutoFight/` (including subdirectories), displayed as relative paths without extensions; if both formats share a name, `.json` wins. The list is rescanned from the actual files each time it opens, so adding or removing a script does not require changing the MAS program.
 - **Advanced strategy settings:** centrally manages AutoFight's advanced parameters; it is not where you choose the combat script. See below for details.
 
-Under MAS-managed modes, these values and the task settings in the right column save automatically after editing; there is no separate **Save task** button to click. If saving fails, MAS displays a notice and keeps your current draft; changing rows or leaving the page also attempts to save first. If a save failure is reported, stay on the page and retry rather than assuming the edit has taken effect.
+Under MAS-managed modes, these values, the flow switches and order, and the task settings are saved automatically after editing; there is no separate **Save task** button to click. If saving fails, MAS displays a notice and reverts to the last successfully saved state (parameter drafts are kept for retry); changing rows or leaving the page also attempts to save first. If a save failure is reported, stay on the page and retry rather than assuming the edit has taken effect.
 
-### OneDragon queue
+### Three-flow overview
 
-The left column lists the items to execute in this OneDragon run and their order; the right column shows the detailed settings for the selected row. New accounts start with 8 built-in rows in this order:
+The **Flow settings** area always lists three flow cards in the order below. Click a flow header to expand or collapse it; the capsule switch on the right controls whether the whole flow is enabled. Expanding or collapsing is only a view state; it does not change configuration or execution.
 
-1. Collect mail
-2. Claim Serenitea Pot rewards
-3. Resin synthesis
-4. Auto Stygian Onslaught
-5. Auto Ley Line Outcrop
-6. Auto world boss hunting
-7. Auto Domain
-8. Claim daily rewards
+| Order | Flow              | Default for a new account                                                              | What it contains                                                                                                                                       | Reordering                                                                 |
+| ----- | ----------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| 1     | **Activity flow** | Master switch on; the three specific activities off by default; currently only skipped | Three limited-time activities: Ley Line Overflow (ley line blossoms), Adeptal/Elemental Overflow (domain materials), and Stygian Onslaught (artifacts) | Fixed order; no reordering needed                                          |
+| 2     | **Daily flow**    | On                                                                                     | Stamina → Resin synthesis → Daily rewards; you can also enable an extra Resin synthesis before Stamina                                                 | Fixed outer order; only the combat instances inside Stamina can be dragged |
+| 3     | **Free flow**     | Off                                                                                    | Non-default content you add yourself: config groups, JavaScript scripts, keyboard/mouse recordings, and map tracking                                   | Items inside Free flow can be freely reordered                             |
 
-This is only the initial arrangement, not a fixed version order. Drag the handle at the start of a row to change the order. MAS arranges the combat tasks and custom items it can take over in queue order; routine items such as Collect mail, Claim Serenitea Pot rewards, Resin synthesis, and Claim daily rewards are still handled by BetterGI's native OneDragon.
+Each account run tries the flows in the fixed order **Activity → Daily → Free**. A flow that is off, has nothing enabled to run, or is safely skipped is recorded only as skipped, not as a failure. The three flows have distinct responsibilities: default stamina, resin, and reward tasks can only be configured in the Daily flow, and Free flow cannot add them.
 
-#### Items you can add to the queue
+### Activity flow (entry reserved; currently skipped safely)
 
-After you click **Add config group**, you can choose from the following tabs:
+Expanding the Activity flow shows three task buttons in this order:
 
-| Type             | Source and meaning                                                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Config group** | Existing BetterGI user config groups, plus built-in groups currently in the queue. Internal groups generated temporarily at run time, such as `MAS-*` and `MAS切换账号` (MAS Account Switch), are not listed.       |
-| **JavaScript**   | Available JavaScript scripts under BetterGI's `User/JsScript`. The script itself must provide a valid entry point and manifest.                                                                                     |
-| **Recording**    | Keyboard/mouse recordings under BetterGI's `User/KeyMouseScript`.                                                                                                                                                   |
-| **Pathing**      | Path files under `User/AutoPathing`, browsed by folder and selectable in bulk. What players call open-world farming is usually these route tasks, or routes put together as Pathing projects inside a config group. |
+1. **Ley Line Overflow (ley line blossoms)**
+2. **Adeptal/Elemental Overflow (domain materials)**
+3. **Stygian Onslaught (artifacts)**
 
-Adding an item only adds a reference to the queue; it does not copy or modify the original script, recording, or route files. The edit box also accepts names separated by semicolons. If you need a brand-new custom config group, use **New custom group** above the queue. It creates a real blank config group and adds it to the queue, rather than just adding a fake row.
+Each task has its own small switch and is off by default; click a button to open its settings. They are three **dedicated instances** and do not share settings with same-type stamina instances in Daily: editing an Activity task does not affect Daily's Auto Ley Line Outcrop, Auto Domain, or Auto Stygian Onslaught, and the reverse is also true. Activity instances do not appear in the Stamina list and cannot be added to Free flow.
 
-#### Enabling, ordering, aliases, and removal
+The Activity flow cannot execute yet in this version. The specialization has neither a valid host activity schedule nor a strict native BetterGI executor that guarantees "claim only double activity rewards and do not pay when remaining claims are unknown". Therefore, even if you enable the flow and an activity task, a run only records a skip for Activity: **it does not launch BetterGI, does not consume any resin, does not fall back to ordinary farming, and does not affect the following Daily and Free flows.** The card summary displays "Waiting for the host activity schedule and an active event".
 
-- The **capsule toggle** on the right of each row controls whether that row takes part in this OneDragon run. Turning it off keeps the row and its settings, and you can turn it back on at any time. For the four built-in combat groups, the on/off state is also recorded in that row's own execution plan, so multiple instances with the same name can be enabled, disabled, and configured separately.
-- Use the **drag handle at the start of the row** to change execution order.
-- **Ctrl-click** selects rows individually; **Shift-click** selects a contiguous range. With two or more rows selected, a batch bar appears for enabling, disabling, or removing them.
-- **Rename** changes the display alias in MAS (the config group name and name note); it does not rename BetterGI's real config group or script file. The name part of a built-in group is locked, so only its note can change.
-- **Save as a new config group** and **Copy the same config group** both only append another reference row, used to make the same-named task appear multiple times or be configured separately. They **do not deep-copy the underlying config group JSON or script parameters**. If you truly need independent content, create a new custom config group and configure it separately.
-- **Remove** only takes the row out of MAS orchestration; it does not delete the underlying BetterGI config group, script, or route file. To stop a task only temporarily, use the capsule toggle instead. Once the last instance of a built-in group is removed, the current add entry no longer offers that built-in item.
+You can view and pre-fill settings for the three activity tasks now. Ley Line Overflow and Adeptal/Elemental Overflow exist only for double activity rewards, so their panels are fixed to spending 60 Original Resin (3 runs × 20) and do not offer run-count or resin-type settings; other available fields (targets, parties, strategies, etc.) follow the usual settings for that task type. Stygian Onslaught uses its own full settings page. Until a later build adds execution, treat these three as reserved configuration.
 
-### Task settings for built-in groups
+### Daily flow
 
-Select a row to edit the current instance's settings in the right column. Groups without individual settings display an empty state. When the pane is narrow, click **Zoom**; the dialog and inline editor share the same draft. The common settings are summarized below; the current page and its question-mark tooltips are authoritative for individual options.
+Daily flow is on by default. When expanded, an **Actual order** line appears at the top and matches the runtime daily order. The outer order of Daily is fixed and is not affected by the old queue or by Free flow:
+
+1. (Optional) **Craft resin before stamina**: appears only when this separate task is enabled and at least one stamina combat instance is enabled.
+2. **Stamina**: runs every enabled stamina instance in your arranged order; instances disabled by their row switches do not run.
+3. **Resin synthesis**: runs once after Stamina if the regular **Craft resin** task is enabled.
+4. **Daily rewards**: runs the enabled items among the fixed **Collect mail → Serenitea Pot rewards → Daily rewards** order.
+
+If Daily flow is off, or has no enabled runnable step, the run records a skip rather than a failure. The two resin-synthesis executions are separate tasks, described below.
+
+#### Stamina
+
+**Stamina** can contain only the four BetterGI built-in combat task types:
+
+- Auto Domain
+- Auto Ley Line Outcrop
+- Auto Stygian Onslaught
+- Auto world boss hunting
+
+A new account starts with one of each, in the initial order **Auto Stygian Onslaught → Auto Ley Line Outcrop → Auto world boss hunting → Auto Domain**. Accounts migrated from the legacy queue keep the relative order, enabled state, and settings of their four combat instances; other task types that used to sit between them no longer keep those positions.
+
+The left column lists stamina instances and the right column edits the selected instance, using the same layout and controls as the legacy queue:
+
+- **Add combat task** offers only the four built-in combat types above. You cannot add rewards, resin tasks, custom config groups, JavaScript, recordings, or map tracking here. Multiple instances of the same type are allowed.
+- Drag the handle at the start of a row to reorder; the row switch controls whether this instance takes part in this Daily run. Pausing with the row switch keeps the instance and its settings.
+- You can rename the display alias, duplicate an instance, or remove it. Duplicating or adding again creates a new independent instance and **does not copy the original's detailed settings**; configure the new one separately. Removing only stops that instance from taking part in Stamina; it does not delete BetterGI's underlying files or affect other instances.
+- The right column keeps the same settings as before: the detailed options for each of the four combat task types (weekly tables, resin counts, Training Plan, the boss cumulative cap, and so on) are edited there. When the pane is narrow, click **Zoom**; the dialog and inline editor share the same draft.
+
+All of Stamina runs inside one Daily container, so instance order is the actual execution order, and BetterGI cannot be restarted per advanced strategy as in the old version. If multiple advanced strategies demand different values for the same global AutoFight field, the Daily flow fails safely without launching BetterGI; see [Battle strategies and advanced strategies](#battle-strategies-and-advanced-strategies).
+
+#### Resin synthesis: regular and pre-stamina tasks
+
+Resin synthesis is split into two tasks that can be switched on or off separately, each with its own button and switch:
+
+- **Craft resin**: the regular task, on by default. It runs once after Stamina, whether or not there are any Stamina steps.
+- **Craft resin before stamina**: a separate pre-stamina task, off by default. It runs before Stamina only when **at least one stamina instance is enabled**.
+
+Both **share the same resin-synthesis parameters** (crafting bench region, how much Original Resin to keep after crafting, and so on). Click either task to open the settings; editing parameters there changes both tasks.
+
+The actual number of crafts depends on both switches and on Stamina:
+
+- Only regular Craft resin on: one craft after Stamina.
+- Only Craft resin before stamina on, with at least one enabled stamina instance: one craft before Stamina.
+- Both on, with at least one enabled stamina instance: one craft before and one after Stamina, two in total, using the same parameters.
+- Both on but no stamina instance enabled: there is no pre-stamina craft out of thin air; only the regular post-stamina craft remains.
+
+#### Daily rewards
+
+Daily rewards has three numbered task buttons in the fixed order **① Collect mail → ② Serenitea Pot rewards → ③ Daily rewards**. They cannot be dragged. Each keeps its own switch and settings: click a button to open its settings. Collect mail has no extra parameters; Serenitea Pot rewards still lets you set the Realm Depot purchase day and items; Daily rewards still lets you set the region and the Companionship EXP party used before claiming. Disabled items are skipped without affecting the others.
+
+#### Task settings and common rules
+
+The common settings in the right column or dialog are summarized below; the current page and its question-mark tooltips are authoritative for individual options:
 
 | Built-in group                  | Common settings and notes                                                                                                                                                                                                                                                                                                             |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Collect mail**                | No adjustable specialization fields; collects mail.                                                                                                                                                                                                                                                                                   |
-| **Resin synthesis**             | Crafting bench region and how much Original Resin to keep after crafting.                                                                                                                                                                                                                                                             |
+| **Resin synthesis**             | Crafting bench region and how much Original Resin to keep after crafting. Both resin-synthesis tasks share these settings.                                                                                                                                                                                                            |
 | **Claim daily rewards**         | Region of the Adventurers' Guild where rewards are claimed; you can switch to a designated Companionship EXP party before claiming.                                                                                                                                                                                                   |
 | **Auto world boss hunting**     | Choose a boss, party switch, boss-specific battle strategy, and reward recognition. Choose either **farm until Original Resin is exhausted** or **specify the number of runs**; the latter lets you set the run count, whether to replenish with Transient/Fragile Resin, and the cumulative successful reward-claim cap.             |
 | **Auto Ley Line Outcrop**       | Resin exhaustion mode, run count, and whether to use Fragile or Transient Resin. Choose either Daily Ley Line Outcrop or Weekly Ley Line Outcrop: the daily mode sets one party, strategy, region, and type, while the weekly mode has a default row plus separate settings for Monday through Sunday, with execution ticked per day. |
@@ -210,27 +259,53 @@ A few rules that are easy to confuse:
 
 - The general party and strategy at the top are **quick fallbacks**. The dedicated party and strategy fields in the right column of the four combat groups are more specific. In **Auto Stygian Onslaught**, leaving the right-column fields empty falls back to the general values at the top; other tasks follow the same direction of task-specific > general > native default.
 - Daily Domain / Weekly Domain and Daily Ley Line Outcrop / Weekly Ley Line Outcrop are pairs of mutually exclusive modes, not things that run together. Empty fields in a weekly table fall back to that table's default row or task-level default settings; if execution is not ticked for the day, that day's Ley Line Outcrop does not run.
-- The **cumulative successful reward-claim cap for Auto world boss hunting** works only in the **specify the number of runs** mode. A cap of `0` means unlimited; a positive value counts the current account's successful reward claims across runs, not attempts or Resin spent. Once the cap is reached, that boss step is skipped and noted in the step table; if the remaining quota is smaller than the planned run count, only the remaining number of runs is executed for this round. Later tasks for the account can still continue. The same settings area shows the current total and a **Clear total** button; clearing resets only this queue instance's count and does not change the cap or other instances. This count is separate from BetterGI's own cumulative field and is not shared between shared accounts.
+- The **cumulative successful reward-claim cap for Auto world boss hunting** works only in the **specify the number of runs** mode. A cap of `0` means unlimited; a positive value counts the current account's successful reward claims across runs, not attempts or Resin spent. Once the cap is reached, that boss step is skipped and noted in the step table; if the remaining quota is smaller than the planned run count, only the remaining number of runs is executed for this round. Later tasks for the account can still continue. The same settings area shows the current total and a **Clear total** button; clearing resets only this stamina instance's count and does not change the cap or other instances. This count is separate from BetterGI's own cumulative field and is not shared between shared accounts.
 - The **Training Plan** under Auto Domain is used only when the domain is set to select a domain according to the Training Guide. This page enables automatic calculation of today's run count by default and defaults to moderate farming: future talent-based synthesis income is counted toward the budget, with a default reserve of 7% adjustable from 0% to 20%, so it farms less now but may require more later. Full farming does not rely on that income and uses a 0% reserve. By default, the progression inventory is updated from reward results to adjust the run count dynamically; a recognition failure ends the task by default, and you can instead let it continue with a fixed budget. Low Adventure Rank adaptation and detailed diagnostics are off by default. Diagnostics write OCR raw text, match results, and screenshots to `User/Diagnostics`, so turn them on only while troubleshooting. These are more advanced planning features; for a first setup, keep the defaults and adjust them only after confirming the prerequisite settings are correct.
 - **Serenitea Pot purchases** affect only spending at the Realm Depot; Companionship EXP and Realm Currency are still collected as usual. The purchase day is a single choice: `每天重复` (Daily), or `星期一` through `星期日` (Monday through Sunday). Items are multi-select: Fabric (`布匹`), Transient Resin (`须臾树脂`), Hero's Wit (`大英雄的经验`), Wanderer's Advice (`流浪者的经验`), Mystic Enhancement Ore (`精锻用魔矿`), Mora (`摩拉`), Sanctifying Essence (`祝圣精华`), and Sanctifying Unction (`祝圣油膏`). **Selecting no items means no purchase.** The day rolls over at 04:00 game server time; confirm the day and items before spending Realm Currency. If a legacy configuration contains items but no purchase day, the page warns that it currently makes no purchase and asks you to explicitly choose **Restore daily purchases** or **Do not buy**; it will not silently switch you to daily spending.
 
-### Custom config groups, projects, pathing movement, and group combat
+### Free flow
 
-When you select a custom row of the config group type, the right column is organized into tabs: **Group projects**, **Advanced Battle Strategy**, and, when applicable, **Pathing movement**.
+Free flow is off by default and is only for tasks that are not part of the default daily routine. When enabled and expanded, it shows a left/right layout: the left column is the custom task list and the right column edits the selected item, matching the legacy queue's custom item editor. Even when the Free flow master switch is off, the list contents are retained.
 
-#### Group projects
+Free flow accepts only **your own non-default content**. The available sources are:
 
-A config group can contain three kinds of projects in sequence: **Javascript**, **Pathing** (map tracking), and **KeyMouse** (keyboard/mouse recording). Click **Add scripts** to add several by source. Project rows can be dragged to reorder, the checkbox on each row controls whether that project itself is enabled, and you can select several to remove or clear. Double-click a project to open its configuration and README:
+| Type             | Source and meaning                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Config group** | Config groups you created under BetterGI's `User/ScriptGroup` (internal runtime groups are not listed)                                                                                                              |
+| **JavaScript**   | Available JavaScript scripts under BetterGI's `User/JsScript`. The script itself must provide a valid entry point and manifest.                                                                                     |
+| **Recording**    | Keyboard/mouse recordings under BetterGI's `User/KeyMouseScript`.                                                                                                                                                   |
+| **Pathing**      | Path files under `User/AutoPathing`, browsed by folder and selectable in bulk. What players call open-world farming is usually these route tasks, or routes put together as Pathing projects inside a config group. |
+
+Free flow cannot contain the four default combat groups, Resin synthesis, Collect mail, Serenitea Pot rewards, Daily rewards, the three dedicated Activity instances, or runtime internal assets such as `MAS-*`, `MAS切换账号` (MAS Account Switch), `MAS一条龙` (MAS OneDragon), `MAS独立配置` (MAS Independent Configuration), `MAS共享配置` (MAS Shared Configuration), and `MASOneDragon`. Even if written in by hand bypassing the UI, backend validation rejects them on save and before running; temporary internal groups generated at run time never appear in the candidate list.
+
+#### Adding custom tasks
+
+Click the add button to open the **Config group / JavaScript / Recording / Pathing** tabs and choose candidates. You can also type names, separated by semicolons. Adding only adds a reference to Free flow; it does not copy or modify the original script, recording, or route files.
+
+If you need a brand-new custom config group, use **New group** above the list: it creates a real blank config group and adds it to Free flow rather than adding a fake row. Custom groups cannot be created in Stamina.
+
+#### Enabling, ordering, aliases, and removal
+
+- The **capsule toggle** on the right of each row controls whether that item takes part in Free flow. Turning it off keeps the row and its settings and you can turn it back on at any time. If the Free flow master switch is on but no item is enabled, the run records a skip.
+- Use the **drag handle at the start of the row** to change execution order inside Free flow.
+- **Ctrl-click** selects rows individually; **Shift-click** selects a contiguous range. With two or more rows selected, a batch bar appears for enabling, disabling, or removing them.
+- **Rename** changes the display alias in MAS; it does not rename BetterGI's real config group or script file. Built-in names are not managed by Free flow.
+- **Copy / Save as** only appends another reference row, used to make the same config group appear multiple times; it does not deep-copy the underlying config group JSON or script parameters. If you truly need independent content, create a new config group and configure it separately.
+- **Remove** only takes the row out of Free flow; it does not delete the underlying BetterGI config group, script, or route file. To stop a task only temporarily, use the capsule toggle instead.
+
+#### Group projects, pathing movement, and group combat
+
+When you select a custom row of the config group type in Free flow, the right column is organized into tabs: **Group projects**, **Advanced Battle Strategy**, and, when applicable, **Pathing movement**.
+
+A config group can contain three kinds of projects in sequence: **Javascript**, **Pathing** (map tracking), and **KeyMouse** (keyboard/mouse recording). Adding, ordering, enabling or disabling projects, and editing their settings work as in the legacy custom config group editor:
 
 - If the script author declared settings for a JavaScript project, the corresponding form is shown. You are editing script parameters here, not source code, and not arbitrary parameters the author did not expose.
 - If a README is present, it can be read on the **README** tab.
-- Project order and queue row order are two separate levels: the queue decides when each config group runs, and project order decides which project runs first inside that group.
+- Project order and flow row order are two separate levels: Free flow decides when each config group runs, and project order decides which project runs first inside that group.
 
 The first time you edit group-level settings for a JavaScript, Pathing, or Recording item, MAS creates an editable copy for the current configuration source. It does not directly overwrite BetterGI's original script or path files.
 
-#### Pathing movement
-
-This is **a custom config group's own group-level pathing settings**, not the global map-tracking settings. It applies only to projects that actually enter the map-tracking executor: Pathing projects use it directly, while a JavaScript project uses it only if the script itself calls map tracking or reaches it through a group-level entry such as the default combat workflow. This page does not change script logic. A group shares one copy, so two routes in the same group cannot have separate settings here.
+**Pathing movement** is **a custom config group's own group-level pathing settings**, not the global map-tracking settings. It applies only to projects that actually enter the map-tracking executor: Pathing projects use it directly, while a JavaScript project uses it only if the script itself calls map tracking or reaches it through a group-level entry such as the default combat workflow. This page does not change script logic. A group shares one copy, so two routes in the same group cannot have separate settings here.
 
 **Use this group's movement config** in the right column is the master switch. **Turning it off does not stop movement**; it makes the whole group use BetterGI's global map-tracking conditions instead. Group team selection, movement parameters, and group combat values go dormant but are retained. The available settings fall roughly into these groups:
 
@@ -240,9 +315,38 @@ This is **a custom config group's own group-level pathing settings**, not the gl
 
 Character- and route-related options affect actual movement and skill use. Do not change a wide range of values without reading their descriptions; when unsure, leave the master switch off and use the global settings. Changes on this page take effect only after they are saved successfully and the task is run again.
 
-#### Group-level Advanced Battle Strategy
-
 The adjacent **Advanced Battle Strategy** tab manages the group-level settings **for this custom config group** when it uses normal AutoFight internally, such as the strategy name, automatic combat-end detection, post-combat pickup, and timeouts. It is not a case of "off disables combat": turning off **Use group-level combat config** only falls back to the global auto-combat settings. Turning it on automatically enables the group's movement config. It applies only to Pathing or scripts that actually trigger normal AutoFight; keyboard/mouse recordings and similar projects are not affected. Some fields also distinguish TXT from JSON battle scripts.
+
+### How the three flows actually run
+
+- **Configuration is prepared once.** Each account run first completes the pre-task script, game update check, account switch (per instance setting), and configuration parsing once, then tries Activity → Daily → Free in order. Each flow's enabled items, order, and parameters are fixed at the start of this run.
+- **Daily launches once.** When Daily flow is on and has at least one runnable step, MAS launches BetterGI once with the native OneDragon container `MAS独立配置` ("MAS Independent Configuration"). MAS builds the container's order: optional pre-stamina resin synthesis → the embedded **Stamina** script group (running all enabled combat instances in your order, with their own settings, team matching, advanced strategies, boss cumulative caps, and so on) → optional post-stamina resin synthesis → enabled daily rewards. The container is forced not to close the game when it finishes; MAS handles the game at the very end of the whole account run.
+- **Free launches once.** After Daily finishes and cleans up its runtime files, if Free flow is on and has enabled items, MAS launches one separate BetterGI execution layer for Free only. It does not include stamina tasks or daily rewards, and it does not switch to a native OneDragon.
+- **The game stays alive between flows.** Daily and Free each use one independent BetterGI process, but Genshin is not restarted or closed between them; the game is handled only at the end of the whole account run according to the instance's **Close the game after tasks finish** setting.
+- **Failures are not rerun automatically and do not switch engines.** Each flow launches BetterGI normally at most once per dispatch. If Daily fails normally or is marked partially complete, an enabled Free flow still continues; a skipped flow is not a failure. If a flow fails or is cancelled and runtime recovery is unconfirmed, or BetterGI's exit is unconfirmed, that flow and the subsequent flows are blocked; MAS keeps the receipt and retries cleanup only after confirming the process has exited. The final account result combines the flows into completed, partial, failed, cancelled, or all skipped.
+- **The runtime site is restored.** When each flow ends (including failure or cancellation), MAS first confirms BetterGI has exited, then restores the slot, temporary config groups, and global AutoFight fields that flow wrote; these changes never write back into the configuration you saved in AUTO-MAS. If all flows are skipped, the account is not treated as failed.
+
+Run logs and dispatch logs print three fixed-order summary lines, for example:
+
+```text
+活动流程：跳过 — 活动日程不可用或已过期 | 日常流程：完成（BGI 启动 1 次） | 自由流程：跳过 — 流程已关闭
+```
+
+The Activity flow never executes yet; the Daily and Free parts in this example are what the current version actually launches. Beyond the summary, the full step table, drop statistics, and route statistics still use the legacy compatible display.
+
+### How the legacy single queue is migrated
+
+After you update the plugin, **the first time you open the account's Flow settings**, the specialization migrates the old single queue into the three flows in place and saves it: Shared configuration writes to the shared section, Independent configuration writes to the account section. Until migration is saved (for example, if the account page has not been opened since upgrading), the account still runs on the old single-queue logic; once the three-flow UI is shown, later runs use the three-flow runner. After upgrading, open every account that used the old queue and review the migration result right away.
+
+The migration rules are:
+
+- **The four combat rows** in the old queue (Auto Domain, Auto Ley Line Outcrop, Auto Stygian Onslaught, Auto world boss hunting) move into Daily flow's **Stamina**, keeping their relative order, final enabled state, instance, and Plan parameters. Instances that were off stay off.
+- The old **Resin synthesis** becomes the regular **Craft resin** task in Daily. It stays on or off as before, and its region, keep amount, and other parameters are retained. The new **Craft resin before stamina** is a separate new task that is off after migration.
+- The old **Collect mail, Serenitea Pot rewards, and Daily rewards** move into Daily rewards. Their enabled state and settings are retained, but their positions are normalized to Collect mail → Serenitea Pot rewards → Daily rewards.
+- **Custom config groups, JavaScript, recordings, map tracking, and other non-default rows** move into **Free flow** in their original relative order, keeping display name, type, and enabled state. Whether Free flow is enabled is derived from whether the old version would actually run those custom items; with no custom items, Free flow is off.
+- The **Activity flow** is three new dedicated settings, all off by default. They do not copy parameters from daily combat and never start spending resin automatically.
+- The old cross-category mixed order no longer applies. For example, if resin synthesis used to sit before combat or a custom group sat between two daily tasks, after migration the fixed Daily outer order is still "(optional pre-stamina craft) → Stamina → Resin synthesis → Daily rewards", and custom items run uniformly after Daily in Free flow.
+- The old queue, group fields, and so on remain as compatibility data, but after migration they are no longer the basis for running. Opening the page again does not add instances again or overwrite your saved three-flow configuration.
 
 ## Team configuration: automatic party selection by combat scene
 
@@ -275,7 +379,16 @@ There are two similarly named kinds of settings on the page, with different purp
 
 Click **Advanced strategy settings** at the top to open the manager. The first entry is always the fixed identifier `默认高级策略` ("Default advanced strategy"); it cannot be renamed or deleted, but its parameters can be edited. You can create, copy, rename, and delete other named strategies; names can be up to 40 characters. Deleting a strategy that is in use warns how many teams are affected; those teams then fall back to the default advanced strategy. An empty `默认高级策略` means no additional overrides; once you set explicit parameters on it, they apply to the default team and to every team that leaves its strategy empty or falls back because its reference is invalid.
 
-Each strategy is divided into scopes: General, Domain, Ley line blossom, Boss, Stygian Onslaught, and Custom configuration group. Here "General" is not written unconditionally to every task: each field lists the tasks it applies to and is projected only to the combat types that consume it. Task-specific tabs keep only extra fields that are not suitable for the shared projection. Fields left unset or marked as inherited continue to use the original task or group configuration. Only explicitly overridden fields take effect: for built-in combat they are applied temporarily at run time and restored at the end of the stage or cleanup; for custom config groups they are written only to that run's execution copy. Neither case requires you to edit BetterGI's native AutoFight files manually.
+Each strategy is divided into scopes: General, Domain, Ley line blossom, Boss, Stygian Onslaught, and Custom configuration group. Here "General" is not written unconditionally to every task: each field lists the tasks it applies to and is projected only to the combat types that consume it. Task-specific tabs keep only extra fields that are not suitable for the shared projection. Fields left unset or marked as inherited continue to use the original task or group configuration. Only explicitly overridden fields take effect: under the three flows, Daily and Free each apply the advanced parameters they need at the start and restore them when the flow ends, fails, or is cancelled; custom config groups are written only to that run's execution copy. Neither case requires you to edit BetterGI's native AutoFight files manually.
+
+#### Advanced strategy conflicts with the three flows
+
+All Stamina combat in the three-flow mode runs inside one BetterGI process, so MAS can no longer restart the process per strategy to switch global parameters as in the old version. Before launching Daily, MAS merges the advanced parameters actually in effect for all enabled stamina instances:
+
+- If multiple effective advanced strategies demand **different values for the same global AutoFight field**, MAS treats it as a conflict. The whole Daily flow is marked failed and skipped: **BetterGI is not launched for this run, and MAS does not continue with just one of the strategies**. An enabled Free flow still runs afterwards.
+- The log or flow summary reports that multiple advanced battle strategies require different values for the same global AutoFight setting. To resolve it, use the same advanced strategy or the same values for the affected stamina instances, or restore one side to **Inherit** / **Default advanced strategy**, then run again.
+
+If every instance only uses task-level overrides, or the fields each strategy rewrites do not overlap, the parameters can be merged and take effect.
 
 ### Three common ways to use them
 
@@ -287,22 +400,48 @@ These advanced options are aimed at users familiar with AutoFight. Most ordinary
 
 ## Notifications, statistics, and troubleshooting
 
-Notification channels and the account notification master switch are still managed by the usual AUTO-MAS notification settings. The BetterGI specialization adds the following display and diagnostic options:
+Notification channels and the account notification master switch are still managed by the usual AUTO-MAS notification settings. The three flows are still being rolled out in stages: run logs and dispatch logs give each flow's completion, skip, or failure and the reason in Activity → Daily → Free order, but the task report's step table, drop statistics, route section, and notification layout still use the legacy compatible display and are not yet divided into three flows. Do not assume Free did not run just because the report has no "Free flow" heading; check the flow summary lines for this run as well.
+
+The BetterGI specialization adds the following display and diagnostic options:
 
 | Option                      | Default        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Collect node details**    | Summary        | Located in Basic information. Controls how key moments appear in the task report: Off does not collect node details; List shows each one with its time on its own line; Summary groups them by succeeded/failed/skipped. When the notification master switch is off, this dropdown keeps showing its current value but cannot be edited.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Drop statistics**         | On             | Uses BetterGI's **reward recognition**. Currently the specialization forces reward recognition on for Auto Domain and Auto world boss hunting. It parses each round's reward-recognition result, accumulates item counts across rounds, writes them to history, and summarizes them in the statistics notification. Reward recognition is OCR of the game screen, so it can miss items or return an empty result; it never invents numbers in that case. It is also not the same switch as **update progression inventory from reward claims** in the Training Plan. To stop the specialization from changing reward recognition, turn off Drop statistics here first.                                                                                                                                                                                                  |
+| **Drop statistics**         | On             | Uses BetterGI's **reward recognition**. Currently the specialization forces reward recognition on for Auto Domain and Auto world boss hunting inside daily Stamina. It parses each round's reward-recognition result, accumulates item counts across rounds, writes them to history, and summarizes them in the statistics notification. Reward recognition is OCR of the game screen, so it can miss items or return an empty result; it never invents numbers in that case. It is also not the same switch as **update progression inventory from reward claims** in the Training Plan. To stop the specialization from changing reward recognition, turn off Drop statistics here first.                                                                                                                                                                             |
 | **Error screenshots**       | Save only      | When an explicit error is logged or an execution step fails, MAS makes a best-effort capture of the **Genshin window's client area** without reading desktop pixels. It therefore skips capture when the window is occluded or the image cannot be confirmed, and a capture failure never affects the task outcome. At most 4 screenshots are attempted and kept per account per run. Save only writes to local `debug/bgi-task-errors`; Save and push also attaches screenshots to the final proxy-result notification, depending on whether the notification channel supports images. Screenshots may contain in-game information; use Save only or Off if you do not want them shared externally.                                                                                                                                                                    |
 | **Open-world route report** | Follow general | Affects only the dedicated report nodes for world-map route tasks. Follow general keeps the existing step table. Off hides route nodes and produces no route section, but failures still count toward the real outcome. Brief summarizes successful/attempted routes by mutually exclusive material category and notes partial completion, unconfirmed results, or skips. Detailed lists each route's category, route name, status, duration, and reason. Brief and Detailed output a dedicated route section instead of repeating those nodes in the general step table. The route section is independent of Collect node details: even when the latter is Off, routes are still output according to the mode selected here. Ordinary warning-level "map tracking did not finish" is no longer treated as success. Screenshots remain controlled by Error screenshots. |
 
-In addition, an account's run history now keeps results for runs where the daily tasks finished but closing the game failed. OBS Failure Replay is an OBS capability and error screenshots are a specialization diagnostic; neither substitutes for the other. For the cumulative world boss reward-claim count, notification options, and backup scopes, see their respective sections above.
+In addition, an account's run history keeps results for runs where the daily tasks finished but closing the game failed; error screenshots and logs generated by failed three-flow runs are also saved as usual. OBS Failure Replay is an OBS capability and error screenshots are a specialization diagnostic; neither substitutes for the other. For the cumulative world boss reward-claim count, notification options, and backup scopes, see their respective sections above.
 
 ## FAQ
 
+### Where did the old OneDragon queue go after upgrading? Why does the order look different?
+
+The task configuration managed by MAS is now the three flows Activity, Daily, and Free under **Flow settings**. The first time you open the account page after upgrading, the old queue is migrated automatically: the four combat types go into Daily's Stamina; mail, Serenitea Pot rewards, daily rewards, and resin synthesis move to the fixed daily order; custom config groups, JavaScript, recordings, and map tracking go into Free flow and run after Daily. The old cross-category mixed order is intentionally not kept; this is part of the fixed responsibilities of the three flows. See [How the legacy single queue is migrated](#how-the-legacy-single-queue-is-migrated) for the mapping. If you still see the old single-queue interface, the installed plugin does not include the three flows yet; it is not a migration failure.
+
+### Why does the Activity flow keep showing waiting or skipped, even when I turned its tasks on?
+
+The Activity flow does not yet have the final execution pieces in this version: both the host activity schedule and BetterGI's strict native "activity double rewards only" executor are not ready. To avoid spending resin by mistake, the specialization safely skips the whole Activity flow before running: it does not launch BetterGI and does not substitute an ordinary Auto Ley Line Outcrop, Auto Domain, or Auto Stygian Onslaught task. Turning an activity task on only records your intent and parameters in advance; it does not bypass this safety limit. Daily and Free are unaffected and run as usual.
+
+### I turned on "Craft resin before stamina", so why didn't resin get crafted twice?
+
+Check three things: whether the pre-stamina switch is on; whether the regular **Craft resin** switch is also on (they are independent, so with only the pre-stamina switch on, there is only the pre-stamina craft); and whether at least one instance in Daily's **Stamina** is enabled. With no enabled stamina instance, the pre-stamina craft is not performed and only the regular one remains, if that one is on. Also, the pre-stamina and regular tasks share the same synthesis parameters; editing one panel affects both.
+
+### Daily reports an advanced strategy conflict and did not launch BetterGI. What should I do?
+
+In the three flows, Daily's Stamina launches BetterGI only once, and MAS merges the global advanced-strategy fields actually in effect for each instance. If multiple strategies demand different values for the same global AutoFight field, MAS cannot safely choose just one, so the whole Daily flow fails and is skipped without launching BetterGI for this run; an enabled Free flow still runs. Make the affected instances use the same advanced strategy or the same values, or restore one side to Inherit / Default. Task-level overrides only, or strategies whose rewritten fields do not overlap, do not conflict.
+
+### Why do the three flows require AUTO-MAS to run as administrator?
+
+BetterGI requests elevation for itself when it runs. A non-elevated AUTO-MAS cannot take over or terminate the elevated BetterGI and may leave a leftover instance that swallows later launches. The three-flow runner therefore checks permissions before launching BetterGI and stops with an error when AUTO-MAS is not elevated. Right-click AUTO-MAS and choose Run as administrator. That said, legacy accounts that have not been migrated still start under the old logic and only log a notice when AUTO-MAS is not elevated; they are not blocked by the three-flow precheck.
+
+### Why did Daily and Free each launch BetterGI? Can they be combined?
+
+The three flows divide the work: Daily uses one native BetterGI container to finish (optional pre-stamina craft) → Stamina → (optional post-stamina craft) → daily rewards in one process; Free is not part of the default daily routine and runs separately in one execution-layer launch after Daily cleans up. The game is not restarted between the two launches, and it is closed only at the end of the whole account run according to the setting. The tradeoff is that each flow launches normally at most once per dispatch and is not retried automatically on failure; the benefit is that Daily runs continuously in one process, while custom content keeps its original free ordering and advanced settings.
+
 ### In Independent mode, do I still need to open BetterGI and edit `MAS独立配置`?
 
-No. The queue, tasks, teams, and advanced strategies for Shared and Independent are all edited in MAS, and **Configure BetterGI** does not appear in either mode. The MAS slot at run time is a temporary materialized result, not a draft for you to edit. BetterGI's native interface is only for Native configuration and for the initial environment setup such as login and game paths.
+No. The three flows, tasks, teams, and advanced strategies for Shared and Independent are all edited in MAS, and **Configure BetterGI** does not appear in either mode. The MAS slot at run time is a temporary materialized result, not a draft for you to edit, and is restored according to the receipt after the run ends or fails. BetterGI's native interface is only for Native configuration and for the initial environment setup such as login and game paths.
 
 ### Why does changing a configuration in BetterGI's native interface not change it in MAS?
 
@@ -310,7 +449,7 @@ Shared and Independent are based on MAS's own templates or copies and no longer 
 
 ### Switching between Shared and Independent seems to change my configuration. Did I lose it?
 
-They are intentionally separate copies. Switching to the other source does not merge automatically; use **Add to shared configuration / Add to independent configuration** to copy explicitly. The original side is retained. Shared edits affect every shared account, so before placing tasks, teams, or advanced strategies into Shared, confirm that those accounts really can use them together. Private settings such as notifications stay per account and are not shared along with tasks. If something was overwritten by mistake, check the backups with the relevant scope under **Config restore**.
+They are intentionally separate copies. Switching to the other source does not merge automatically; use **Add to shared configuration / Add to independent configuration** to copy explicitly. The original side is retained. Flow switches, order, and parameters are part of the task configuration and are read from or copied with the current source. Shared edits affect every shared account, so before placing tasks, teams, or advanced strategies into Shared, confirm that those accounts really can use them together. Private settings such as notifications stay per account and are not shared along with tasks. If something was overwritten by mistake, check the backups with the relevant scope under **Config restore**.
 
 ### Why do several accounts show Shared, yet have different cumulative boss reward-claim counts?
 
@@ -318,11 +457,11 @@ This is intentional. Tasks and teams are shared, while successful boss reward cl
 
 ### Do I need to save again after editing a task? What if saving fails?
 
-Task fields under MAS management submit automatically; there is no whole-page **Save task** button. A failed save displays a clear notice and keeps your draft, and switching groups or leaving the page also attempts to persist first. If saving still fails before you leave, you can choose **Stay and retry** or confirm **Discard unsaved changes and leave**. Do not try to "force it to apply" by switching rows repeatedly.
+Task fields under MAS management submit automatically, including flow switches, task switches, drag order, and parameters; there is no whole-page **Save task** button. A failed save displays a clear notice: switches and order return to the last successfully saved state, parameter editors keep the current draft, and switching groups or leaving the page also attempts to persist first. If saving still fails before you leave, you can choose **Stay and retry** or confirm **Discard unsaved changes and leave**. Do not try to "force it to apply" by switching rows repeatedly.
 
 ### To stop using a task temporarily, what is the difference between turning its switch off and removing it?
 
-Turning the capsule off only skips that row for this run; the row, its settings, and other instances remain and can be turned back on at any time. Removing deletes the reference from the queue without deleting BetterGI's underlying files. Once the last instance of a built-in group is removed, the current add entry no longer offers that built-in item either. Prefer turning it off when you only want to pause it.
+The master switch on the right of a flow card turns off the whole flow while keeping its configuration. The small switch on a row or task button pauses only that item or instance and also keeps its settings. Removing deletes the reference from the flow without deleting BetterGI's underlying files or the original instance's Plan parameters; adding it again later creates a new independent instance whose settings you must check again. Prefer turning a switch off when you only want to pause.
 
 ### I changed Team configuration but the party I chose is not being used. How do I troubleshoot it?
 
