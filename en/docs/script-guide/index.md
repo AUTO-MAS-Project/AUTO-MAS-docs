@@ -95,7 +95,7 @@ Honkai: Star Rail - March7thAssistant (M7A) + StarRailAssistant (SRA)
 Genshin Impact - BetterGI
 
 - Shared, independent, and native configuration sources; shared tasks apply to multiple accounts at once
-- Orchestrate the OneDragon queue in MAS, covering 8 built-in tasks, custom config groups, JavaScript, recordings, and map tracking
+- Arrange tasks in three flows in MAS: Daily covers the eight built-in tasks in a fixed order, while Free supports custom config groups, JavaScript, recordings, and map tracking (Activity is reserved and currently skipped safely)
 - Scene-based automatic team selection, advanced AutoFight strategies, and per-group pathing settings
 - Game and BetterGI updates, two account-switching methods, error screenshots, route reports, and OBS failure replay
 
