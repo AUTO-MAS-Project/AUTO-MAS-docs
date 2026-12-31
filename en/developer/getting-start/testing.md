@@ -111,16 +111,7 @@ The assistant can act on the requests below; it must not bypass `run.mjs` and `r
 
 ## What to put in a PR
 
-```text
-- E2E scenario: <user feature and path verified>
-- Command: `<the command actually run>`
-- Commit: `<full SHA>`; worktree: <clean / dirty (explain)>
-- Result: <pass/fail/not run and what you observed>
-- Evidence: <screenshot and/or real-e2e-summary.json path>
-- Limits: <uncovered scenarios, environment preconditions, or none>
-```
-
-Do not just write "E2E passed". Requirements by changed path:
+Follow the [PR verification guidance](./development-specifications.md#pr-verification-record). Say what actually worked and what remains untested. Distinguish browser tests from `@real` runs. Share only reviewed, redacted evidence.
 
 | Changed path | Requirement |
 | --- | --- |
