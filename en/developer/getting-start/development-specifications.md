@@ -94,6 +94,23 @@ feat(core): improve database connection module
 - Fix a possible connection leak
 ```
 
+## Pull request descriptions
+
+Use the [PR template](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/pull_request_template.md) for contributions to `dev` in the main repository. A sentence or two can explain a small fix. Give the test results separately.
+
+- **What changed**. Say who ran into the problem, when it happened and what happens now. Explain why a refactor or migration is needed. Use an example if it helps. Skip the file-by-file account.
+- **Things to note**. Omit this section unless there are compatibility concerns, upgrade risks or points that need close review. Link companion PRs and give plugin or SDK requirements, merge order and release order when relevant. Explain how to recover if needed.
+- **How it was verified**. Start with the results and what you did not test. Include a [verification record](#pr-verification-record). Distinguish simulations, browser tests, desktop tests and real runs. Include screenshots or a recording for UI changes. Redact sensitive information before sharing. You can collapse screenshots and long logs.
+- **AI assistance**. If AI helped with planning, implementation, tests, review or writing, fill in the table. List only work actually done. Use separate rows for planning, execution and review. Start a new row when the model or effort changes. Omit this section if you used no AI.
+
+| Task | Model and version | Actual reasoning effort |
+| --- | --- | --- |
+| Work performed | Full model name and version | Setting shown by the tool |
+
+For a thinking toggle, write on or off. If an automatic selection is hidden, write “auto (undisclosed)” in that cell. Give the model name where available. Do not guess or substitute the name of a tool. The author must understand the change and check the results.
+
+Before submitting, check test coverage, the [changelog fragment](#version-records) and related documentation. Leave version files and numbers alone in ordinary PRs. Use `Closes #n` for a fix or `Refs #n` for context. GitHub does not automatically close issues when a PR merges into `dev`.
+
 ## Test Submission and Maintenance
 
 Automated tests are reviewable evidence for code changes. Deterministic, isolated tests that protect user-visible behavior or public contracts should live in the same repository and pull request as the change, and remain maintained with the product code.

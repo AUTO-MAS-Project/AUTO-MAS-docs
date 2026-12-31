@@ -51,21 +51,9 @@ Issue bodies should not ask users to provide implementation steps, API/schema de
 
 ## PR Body Rules
 
-AI assistants may write PR bodies when requested by the user. Keep the body concise:
+When asked to draft a PR, follow the [PR writing and verification rules](./development-specifications.md#pull-request-descriptions) and the [repository template](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/pull_request_template.md).
 
-```md
-## Summary
--
-
-Closes #
-```
-
-Rules:
-
-- The summary is usually 1 to 4 bullets.
-- Use `Closes #n` when there is a related Issue; otherwise delete the line.
-- User-visible changes should remind maintainers to update `res/version.json`.
-- State unrun checks honestly. Do not invent test results, performance data, review conclusions, or facts not provided by the user.
+Explain the change in plain language. Include real results and gaps, and list the model, version and reasoning effort for each AI-assisted task. Omit sections that do not apply. Never invent tests, performance figures, reviews or model settings. Use a changelog fragment for user-visible changes and leave version updates to the release process.
 
 ## OpenAPI and Generated Files
 
