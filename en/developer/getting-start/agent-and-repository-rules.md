@@ -53,7 +53,7 @@ Issue bodies should not ask users to provide implementation steps, API/schema de
 
 When asked to draft a PR, follow the [PR writing and verification rules](./development-specifications.md#pull-request-descriptions) and the [repository template](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/pull_request_template.md).
 
-Explain the change in plain language. Include real results and gaps, and list the model, version and reasoning effort for each AI-assisted task. Omit sections that do not apply. Never invent tests, performance figures, reviews or model settings. Use a changelog fragment for user-visible changes and leave version updates to the release process.
+Explain the change in plain language. Include real results and gaps, and record AI use as the template describes. You may group tasks with the same model and effort. Keep independent reviews separate. Omit sections that do not apply. Never invent tests, performance figures, reviews or model settings. Use a changelog fragment for user-visible changes and leave version updates to the release process.
 
 ## OpenAPI and Generated Files
 

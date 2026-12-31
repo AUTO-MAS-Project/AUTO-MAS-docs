@@ -94,22 +94,24 @@ feat(core): improve database connection module
 - Fix a possible connection leak
 ```
 
-## Pull request descriptions
+## Issues and pull requests
 
-Use the [PR template](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/pull_request_template.md) for contributions to `dev` in the main repository. A sentence or two can explain a small fix. Give the test results separately.
+### Issue descriptions
 
-- **What changed**. Say who ran into the problem, when it happened and what happens now. Explain why a refactor or migration is needed. Use an example if it helps. Skip the file-by-file account.
-- **Things to note**. Omit this section unless there are compatibility concerns, upgrade risks or points that need close review. Link companion PRs and give plugin or SDK requirements, merge order and release order when relevant. Explain how to recover if needed.
-- **How it was verified**. Start with the results and what you did not test. Include a [verification record](#pr-verification-record). Distinguish simulations, browser tests, desktop tests and real runs. Include screenshots or a recording for UI changes. Redact sensitive information before sharing. You can collapse screenshots and long logs.
-- **AI assistance**. If AI helped with planning, implementation, tests, review or writing, fill in the table. List only work actually done. Use separate rows for planning, execution and review. Start a new row when the model or effort changes. Omit this section if you used no AI.
+Describe what users see, what they expected and how to reproduce the problem. Include relevant environment details and redacted evidence. If reproduction is unreliable, give the known triggers. See the [issue guidelines](./agent-and-repository-rules.md#issue-body-rules).
 
-| Task | Model and version | Actual reasoning effort |
-| --- | --- | --- |
-| Work performed | Full model name and version | Setting shown by the tool |
+### Pull request descriptions
 
-For a thinking toggle, write on or off. If an automatic selection is hidden, write “auto (undisclosed)” in that cell. Give the model name where available. Do not guess or substitute the name of a tool. The author must understand the change and check the results.
+Use the [repository template](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/pull_request_template.md) for contributions to `dev` in the main repository. Remove sections and checklist items that do not apply.
 
-Before submitting, check test coverage, the [changelog fragment](#version-records) and related documentation. Leave version files and numbers alone in ordinary PRs. Use `Closes #n` for a fix or `Refs #n` for context. GitHub does not automatically close issues when a PR merges into `dev`.
+- **What changed**. Start with what users experienced and what happens now. Skip lists of files, functions and PR steps. A sentence or two is enough for a small fix. Explain why a refactor or migration is needed.
+- **Things to note**. Mention compatibility, upgrade risks or areas for close review when relevant. Link companion PRs and give version requirements and release order. Explain recovery steps if needed.
+- **How it was verified**. Start with results and gaps. You can collapse commands, environment details and redacted evidence. See the [verification record](#pr-verification-record).
+- **AI assistance**. List the work performed, full model name and version, and actual reasoning effort. You can group tasks such as planning, editing and testing when the model and effort match. Start a new row for a different model or effort and for each independent review. Identify the reviewed commit. Omit this section if you used no AI.
+
+For a thinking toggle, write on or off. Use “not shown” for a hidden model variant, version or effort. Write “auto (undisclosed)” only when you know the tool selected it automatically. Do not guess or substitute a tool name. Authors must understand the change and check the results.
+
+Check coverage, the [changelog fragment](#version-records) and related documentation. Apply `skip-changelog` when exempt. Leave version files and numbers alone in ordinary PRs. Use `Closes #n` for a fix or `Refs #n` for context. GitHub does not automatically close issues when a PR merges into `dev`.
 
 ## Test Submission and Maintenance
 
@@ -123,9 +125,13 @@ Automated tests are reviewable evidence for code changes. Deterministic, isolate
 
 ### PR Verification Record
 
-- Record the test command, pass/fail result, tested commit SHA, environment, and uncovered areas. For real flows, also record required preconditions and selected evidence.
-- When a bug has a stable reproduction, its regression test should fail before the fix, pass after the fix, and remain in the PR. If it cannot be reproduced reliably or automated, explain why and provide alternative verification; a pass count from an unsubmitted test is not enough.
-- When no automated test is added or changed, explain why and provide alternative verification. Documentation, CI, and test-maintenance changes may mark testing as not applicable.
+Start with what happened and what you did not test. For changes limited to docs, CI or tests, the relevant check results are enough. No emulator or real device run is required.
+
+> For example, the edited schedule was still visible after refreshing the browser. I did not check whether it survived a backend restart.
+
+Skip commits and CI results already visible on GitHub. Put reproduction commands, environment details and redacted evidence in `<details>` if useful. If you tested another revision or local changes, identify the actual SHA and differences. Include screenshots or a recording for UI changes. For real runs, describe prerequisites and distinguish the results from simulations.
+
+For a reproducible bug, keep a regression test that fails before the fix and passes afterward. If behavior changed without new automated coverage, explain why and how you verified it instead. Explain test additions and removals.
 
 ### Revising, Removing, and Quarantining Tests
 
