@@ -81,10 +81,11 @@ Local multi-user RDP runs tasks under other local Windows accounts through separ
 ### Prepare the RDP environment
 
 1. Go to **Settings → Function → Execution sessions**, and switch **Session mode** to **Local multi-user RDP**.
-2. **Connection resolution** defaults to **1920 × 1080**; you can also choose **2560 × 1440** or **Match primary display**. This applies only to new RDP connections.
-3. Review the **RDP environment** check list (click **Check again** to refresh). When native RDP is active, click **Enable RDP** to deploy the bundled RDP Wrapper and restart Remote Desktop Services (existing remote sessions may disconnect).
-4. If prompted to restart Windows, save your work, restart manually, and return here to click **Check again**.
-5. If the check reports **The bundled INI does not cover this Windows version yet**, click **Get INI**: find the `.x64` section matching your Windows version (for example `10.0.xxxxx.xxxx`) on the page that opens, paste it into the dialog, click **Save INI** (merged with the bundled INI), and then click **Enable RDP** again.
+2. Check the **RDP components** status. The main installer no longer bundles the local RDP preview client or RDP Wrapper; on first use or after a version bump, the status shows **Not downloaded** or **Update required**. Click **Download components** (or **Update components**) and wait for download, checksum verification, and installation to finish (you can click **Cancel download** while in progress).
+3. **Connection resolution** defaults to **1920 × 1080**; you can also choose **2560 × 1440** or **Match primary display**. This applies only to new RDP connections.
+4. Review the **RDP environment** check list (click **Check again** to refresh). When native RDP is active, click **Enable RDP** to deploy the downloaded RDP Wrapper and restart Remote Desktop Services (existing remote sessions may disconnect).
+5. If prompted to restart Windows, save your work, restart manually, and return here to click **Check again**.
+6. If the check reports **The bundled INI does not cover this Windows version yet**, click **Get INI**: find the `.x64` section matching your Windows version (for example `10.0.xxxxx.xxxx`) on the page that opens, paste it into the dialog, click **Save INI** (merged with the component's INI), and then click **Enable RDP** again.
 
 If another app already manages Remote Desktop Services, the check shows **Passed (managed by another app)**. Version compatibility is handled by that app, and AUTO-MAS will not overwrite or uninstall it.
 
@@ -112,6 +113,8 @@ When exiting AUTO-MAS, local multi-user tasks stop: MAS-managed sessions are sig
 
 | What you see | What to do |
 | --- | --- |
+| **RDP components** shows **Not downloaded** or **Update required** | Click **Download components** or **Update components** to install the version required by this build before enabling RDP or connecting channels. |
+| Downloading, verifying, or installing local RDP components fails | Check your network connection and retry. If installation fails, close processes using the preview host or RDP components and try again. If **Dev mode (locked)** is shown, a local developer override marker is active and blocks remote overwrites. |
 | **The bundled INI does not cover this Windows version yet** | Click **Get INI**, paste the matching `.x64` section for your Windows version, save it, and click **Enable RDP** again. |
 | **RDP settings need recovery** | Disconnect all RDP previews and close any desktop session, then click **Resume recovery** as administrator. If another app manages RDP or the transaction record needs manual review, verify on the machine first. |
 | **Windows session logon failed (FreeRDP 0x00020014)** | Check the channel user's Windows password, Remote Desktop logon rights, and whether the account is disabled or locked. Also check Windows Security event 4625 in Event Viewer. |

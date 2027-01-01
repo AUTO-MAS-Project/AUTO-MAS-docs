@@ -20,8 +20,8 @@ vp run build
 
 | 构建模式     | 适用场景                        | 包含内容与后端来源                                                                                                                                                   |
 | ------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 普通验证包   | 验证 PR 或指定分支的代码        | 包含本次构建的前端与 Electron，包内 `repo/` 预置同一提交的后端代码；Runtime 需另行准备。                                                                             |
-| Alpha 测试包 | 在 `dev` 手动运行并勾选 `alpha` | 附带校验过的 Runtime，启动时从 `dev` 准备后端。桌面端版本号为 `vX.Y.Z-alpha.<运行编号>`，包内 `build-source.json` 会记录前端提交、后端分支、Runtime 版本和 SHA-256。 |
+| 普通验证包   | 验证 PR 或指定分支的代码        | 包含本次构建的前端与 Electron，包内 `repo/` 预置同一提交的后端代码；Runtime 需另行准备，不包含本地 RDP 组件（使用本地多用户时按需下载）。                                 |
+| Alpha 测试包 | 在 `dev` 手动运行并勾选 `alpha` | 附带校验过的 Runtime，启动时从 `dev` 准备后端，同样不随包携带本地 RDP 组件。桌面端版本号为 `vX.Y.Z-alpha.<运行编号>`，包内 `build-source.json` 会记录前端提交、后端分支、Runtime 版本和 SHA-256。 |
 
 如果改动涉及 Electron 或打包配置，建议优先下载对应提交的验证包实测。其他 PR 验证方式可参考[测试与验证](/developer/getting-start/testing.md)和[主仓 CI 检查说明][ci-skill]。
 
@@ -52,14 +52,16 @@ vp run build
 
 在已合并发版 PR 的分支上手动触发[构建并发布应用程序][build-app]。工作流会先校验版本号、公告、待入账碎片、重复 tag 和同名发布分支（若合并后又有新改动进入「未发布」，需先重新运行「准备发版」），随后依次完成以下流程（具体配置以所选分支上的工作流为准）：
 
-1. **打包内置 Runtime**：读取 `res/runtime-version.txt`，从独立发行版下载对应 Runtime 可执行文件，校验 SHA-256 后打入桌面包（详见 [Runtime 版本说明][local-build]；完整初始化时仍会检查线上版本）。
-2. **签名与制作安装包**：通过 SignPath 为 `AUTO-MAS.exe` 签名，再使用 Inno Setup 打包安装程序。正式版与补丁版的安装程序也会经 SignPath 签名，公测版仅签名主程序。
-3. **归档与多渠道分发**：生成便携包 `AUTO-MAS-<版本>-x64.zip` 与安装包 `AUTO-MAS-Setup-<版本>-x64.zip`，自动创建版本 tag 与 `release/<版本>` 分支，并上传至 GitHub Release；随后触发 CNB 分发，并将安装包推送到自建源与 Mirror 酱。
+1. **校验并按需同步本地 RDP 组件**：读取 `res/local-rdp-version.txt`，先检查自建源（`data.auto-mas.top` 的 `auto-mas/Resource/local-rdp`）是否已发布对应版本；若缺失，则自动调用[构建并发布本地 RDP 组件][build-local-rdp]合并打包预览客户端与 RDP Wrapper 并上传。主程序安装包本身不再随包内置本地 RDP 组件，客户端切换至「本地多用户」时按 `res/local-rdp-version.txt` 精确匹配版本并按需下载。
+2. **打包内置 Runtime**：读取 `res/runtime-version.txt`，从独立发行版下载对应 Runtime 可执行文件，校验 SHA-256 后打入桌面包（详见 [Runtime 版本说明][local-build]；完整初始化时仍会检查线上版本）。
+3. **签名与制作安装包**：通过 SignPath 为 `AUTO-MAS.exe` 签名，再使用 Inno Setup 打包安装程序。正式版与补丁版的安装程序也会经 SignPath 签名，公测版仅签名主程序。
+4. **归档与多渠道分发**：生成便携包 `AUTO-MAS-<版本>-x64.zip` 与安装包 `AUTO-MAS-Setup-<版本>-x64.zip`，自动创建版本 tag 与 `release/<版本>` 分支，并上传至 GitHub Release；随后触发 CNB 分发，并将安装包推送到自建源与 Mirror 酱。
 
 补充说明：
 
 - **CNB 分发**：使用发版所选分支的 [CNB 配置][cnb-config]。目前 `dev` 中的 `.cnb.yml` 为 `main` 和 `dev` 定义了发布入口；从 `release/*` 发补丁时，请先确认该分支的 CNB 配置及各渠道发布情况。
 - **自建源上传**：当前 `dev` 的上传参数为 `datacenter_upload_mode`（默认 `r2`，可选 `tus`）。公测版仅更新公测渠道，正式版与补丁版会同时更新正式与公测渠道。
+- **本地 RDP 组件独立发版**：也可手动触发[构建并发布本地 RDP 组件][build-local-rdp]工作流，按 `res/local-rdp-version.txt` 生成 `AUTO-MAS-Local-RDP-<版本>-win-x64.zip`（内含 `manifest.json`、`local-rdp/` 与 `rdp-wrapper/`）并上传至自建源的 `资源`（`Resource`）分类，对应仓库变量为 `DATACENTER_LOCALRDP_FILE_ID`（与 `DATACENTER_UPLOAD_TOKEN` 等自建源凭据共用）。
 - **Runtime 发版**：Runtime 在 `AUTO-MAS-Runtime` 仓库独立发版；主仓的[构建并签名 Runtime][runtime-signing]工作流负责核对源码提交与 tag、完成构建签名并将产物交回 Runtime 发版流程，主程序发版直接复用已发布的 Runtime。
 
 ### 3. 已发布版本的后端热更新
@@ -77,4 +79,5 @@ vp run build
 [branch-rules]: https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/AGENTS.md
 [cnb-config]: https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.cnb.yml
 [build-app]: https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/workflows/build-app.yml
+[build-local-rdp]: https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/workflows/build-local-rdp.yml
 [runtime-signing]: https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.github/workflows/build-sign-runtime.yml

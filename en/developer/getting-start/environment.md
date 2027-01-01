@@ -189,6 +189,8 @@ yarn dev:fullstack
 
 On Windows, this option starts the frontend and uses Runtime to supervise the local development backend. Use the two-terminal method for backend breakpoints or on systems without Runtime.
 
+When developing locally built RDP preview or RDP Wrapper components, set `AUTO_MAS_LOCAL_RDP_DEV=1` (or create `.local-rdp-dev` / `local-rdp/.dev` under `frontend/build-native/`) to lock local builds and prevent remote downloads or dev startup scripts from overwriting them.
+
 ## Debugging in the IDE
 
 In VS Code, select the repository’s `.venv` Python interpreter and debug `main.py` with the repository root as the working directory. In a second terminal, run `yarn dev:frontend` from `frontend/`. Once the host is running, see [Local Plugin Development and Debugging](/en/developer/plugins/fundamentals/develop) for plugin entry points and reload.

@@ -220,6 +220,8 @@ vp run dev:fullstack
 
 如需恢复自动获取 Runtime，在当前终端执行 `Remove-Item Env:AUTO_MAS_RUNTIME_EXE` 后重新启动即可。
 
+如果正在联调本地自编译的 RDP 预览客户端或 RDP Wrapper，可设置环境变量 `AUTO_MAS_LOCAL_RDP_DEV=1`（或在 `frontend/build-native/` 下放置 `.local-rdp-dev` / `local-rdp/.dev` 标记文件），以阻止按需下载和开发启动脚本覆盖本地组件。
+
 ::: info 注意
 一次性启动前后端时无法在 IDE 中命中后端断点。如需断点调试后端，请使用[4.1 分别启动后端与前端](#_4-1-分别启动后端与前端)。
 :::
