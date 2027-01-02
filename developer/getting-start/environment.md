@@ -38,9 +38,6 @@ uv sync --locked
 Set-Location frontend
 vp install --frozen-lockfile
 Set-Location ..
-
-# 3. 自检（只探测开发端口 36164 / 5173，不触碰正式版 36163）
-uv run --no-sync python scripts/dev_doctor.py
 ```
 
 ```bash [Bash]
@@ -52,9 +49,6 @@ uv sync --locked
 
 # 2. 前端：严格按 yarn.lock 安装依赖
 cd frontend && vp install --frozen-lockfile && cd ..
-
-# 3. 自检（只探测开发端口 36164 / 5173，不触碰正式版 36163）
-uv run --no-sync python scripts/dev_doctor.py
 ```
 
 :::
@@ -123,8 +117,6 @@ uv run --no-sync python main.py
 vp run dev:frontend
 ```
 
-在仓库根目录运行 `uv run --no-sync python scripts/dev_doctor.py --init-vscode` 可生成极简 `.vscode/launch.json`（不覆盖已有文件）。
-
 ### 方式 C：纯浏览器预览 / 非 Windows
 
 ```powershell
@@ -139,12 +131,11 @@ vp run web
 
 ## 4. 每次拉取 `dev` 后
 
-拉新代码后顺手跑这 3 行，能避开大多数启动报错：
+拉新代码后顺手跑这两行，能避开大多数启动报错：
 
 ```powershell
 uv sync --locked
 Set-Location frontend; vp install --frozen-lockfile; Set-Location ..
-uv run --no-sync python scripts/dev_doctor.py
 ```
 
 ## 5. 启动报错速查
@@ -157,9 +148,9 @@ uv run --no-sync python scripts/dev_doctor.py
 | `ENVIRONMENT_BROKEN` / `development path is a reparse point` | 用符号链接或目录联接代替 `.venv` | 删掉链接后运行 `uv sync --locked` 建实体目录，或改用方式 B |
 | `插件或业务初始化失败` / `缺少必需插件：…等 N 个`（`app.log` 含 `BASE-S03/CORE_VERSION_MISMATCH`） | `dev` 推进了 `auto_mas_core` 的 `.devN` 版本，本地 `plugins/` 旧插件被拦截 | 更新对应插件仓库，或临时设 `$env:AUTO_MAS_PLUGIN_DEV_COMPLIANCE = '0'` |
 | `缺少必需插件：general_adapter`（或新拆分专项） | 本地旧 `config/scripts.yaml` 引用了新拆出的外置插件 | 将对应插件仓放入 `plugins/`，或清理无关旧测试配置 |
-| 点「重试」后提示 `自动业务放行确认超时` / `后端被强制停止` | 上次失败启动的残留收尾状态 | 关闭窗口，运行 `uv run --no-sync python scripts/dev_doctor.py --kill-dev`，解决首条报错后再起 |
+| 点「重试」后提示 `自动业务放行确认超时` / `后端被强制停止` | 上次失败启动的残留收尾状态 | 关闭窗口并确认 `main.py` 进程已退出，解决首条报错后再起 |
 | Runtime 下载超时 | CNB 与 GitHub Releases 均不可达 | 对照 `res/runtime-version.txt` 手动下载，设置 `$env:AUTO_MAS_RUNTIME_EXE = '<绝对路径>'` |
-| `5173` / `36164` 端口占用 | 残留进程或并行开了多个 worktree | 运行 `scripts/dev_doctor.py --kill-dev`；第二个 worktree 改用方式 C 并加 `-- --port 5174` |
+| `5173` / `36164` 端口占用 | 残留进程或并行开了多个 worktree | 关闭残留进程；第二个 worktree 改用方式 C 并加 `-- --port 5174` |
 | `debug/app.log` 出现大量 `pytest-of-*` 报错 | 本地 pytest 也写入了同一日志文件 | 跳到最近一段 `应用运行环境: development` 开始查 |
 
 ## 常用 `vp` 命令速查（`frontend/` 下）

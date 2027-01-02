@@ -38,9 +38,6 @@ uv sync --locked
 Set-Location frontend
 vp install --frozen-lockfile
 Set-Location ..
-
-# 3. Diagnose (checks dev ports 36164 / 5173 only; never touches prod 36163)
-uv run --no-sync python scripts/dev_doctor.py
 ```
 
 ```bash [Bash]
@@ -52,9 +49,6 @@ uv sync --locked
 
 # 2. Frontend: install locked dependencies via yarn.lock
 cd frontend && vp install --frozen-lockfile && cd ..
-
-# 3. Diagnose (checks dev ports 36164 / 5173 only; never touches prod 36163)
-uv run --no-sync python scripts/dev_doctor.py
 ```
 
 :::
@@ -123,8 +117,6 @@ uv run --no-sync python main.py
 vp run dev:frontend
 ```
 
-Run `uv run --no-sync python scripts/dev_doctor.py --init-vscode` from the repo root to generate a minimal `.vscode/launch.json` without overwriting an existing file.
-
 ### Option C: Browser Preview / Non-Windows
 
 ```powershell
@@ -139,12 +131,11 @@ vp run web
 
 ## 4. After Pulling `dev`
 
-Run these three commands after updating to prevent most startup failures:
+Run these two commands after updating to prevent most startup failures:
 
 ```powershell
 uv sync --locked
 Set-Location frontend; vp install --frozen-lockfile; Set-Location ..
-uv run --no-sync python scripts/dev_doctor.py
 ```
 
 ## 5. Startup Troubleshooting
@@ -157,9 +148,9 @@ Backend logs live in `debug/app.log` (start from the latest `应用运行环境:
 | `ENVIRONMENT_BROKEN` / `development path is a reparse point` | `.venv` is a symlink or junction | Replace with a real directory via `uv sync --locked`, or use Option B |
 | Plugin/business init failed (`BASE-S03/CORE_VERSION_MISMATCH` in `app.log`) | `dev` bumped `auto_mas_core` `.devN` while local `plugins/` repos pin an older SDK | Update those plugin repos, or set `$env:AUTO_MAS_PLUGIN_DEV_COMPLIANCE = '0'` |
 | Missing `general_adapter` (or newly split plugin) | Local `config/scripts.yaml` references a newly extracted plugin missing from `plugins/` | Place the plugin repo under `plugins/`, or remove stale test config |
-| Clicking Retry reports activation timeout or forced termination | Leftover backend shutdown state from the prior failure | Close the window, run `uv run --no-sync python scripts/dev_doctor.py --kill-dev`, fix the first error, and relaunch |
+| Clicking Retry reports activation timeout or forced termination | Leftover backend shutdown state from the prior failure | Close the window and confirm `main.py` exited, fix the first error, and relaunch |
 | Runtime download times out | Both CNB and GitHub Releases are unreachable | Download the version in `res/runtime-version.txt` manually and set `AUTO_MAS_RUNTIME_EXE` |
-| Port `5173` / `36164` already in use | Stale dev process or a second worktree | Run `scripts/dev_doctor.py --kill-dev`; use Option C with `-- --port 5174` for a second worktree |
+| Port `5173` / `36164` already in use | Stale dev process or a second worktree | Stop the stale process; use Option C with `-- --port 5174` for a second worktree |
 | `pytest-of-*` errors inside `debug/app.log` | Local pytest runs log into the same file | Jump to the latest `应用运行环境: development` session |
 
 ## Common `vp` Commands (in `frontend/`)
