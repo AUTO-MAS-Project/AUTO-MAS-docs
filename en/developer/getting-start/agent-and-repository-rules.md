@@ -57,7 +57,7 @@ Explain the change in plain language. Include real results and gaps, and record 
 
 ## OpenAPI and Generated Files
 
-After backend schema changes, follow the [frontend API generation instructions](/en/developer/core/api), start the local backend, and run the frontend generation command. OpenAPI generated files must be updated only by the generator, not manually edited to fix types or interfaces.
+After backend schema changes, follow the [frontend API generation instructions](/en/developer/core/api) and run `vp run openapi` in `frontend` (it exports the host schema offline from source; no running backend required). OpenAPI generated files must be updated only by the generator, not manually edited to fix types or interfaces.
 
 ## Conflict Resolution
 

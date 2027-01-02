@@ -187,5 +187,5 @@ SDK 的稳定发行版在同一主版本内保持公开接口和行为向后兼�
 ## Runtime 与验证包的后端来源
 
 - **日常安装版**：使用随包或初始化时对齐的 Runtime，追踪对应 `release/<版本>` 分支并自动维护受管工作区。
-- **源码全栈开发（`vp run dev`）**：`frontend/scripts/dev.cjs` 按 `res/runtime-version.txt` 从 CNB（失败时回退 GitHub Releases）自动下载并校验缓存到 `frontend/node_modules/.cache/auto-mas-runtime/<版本>/`；两者均超时时可手动下载后设置 `AUTO_MAS_RUNTIME_EXE`。
+- **源码全栈开发（`vp run dev`）**：`frontend/scripts/dev.cjs` 按 `res/runtime-version.txt` 自动下载并校验缓存到 `frontend/node_modules/.cache/auto-mas-runtime/<版本>/`（可信 `SHA256SUMS.txt` 仅走 CNB → GitHub，每源 15 秒；可执行文件走 CNB → gh-proxy 三节点 → GitHub，每源 60 秒）；均超时时可手动下载后设置 `AUTO_MAS_RUNTIME_EXE`。
 - **本地验证包（`scripts/build-local-package.ps1`）**：打包时会写入 `resources/auto-mas-backend-dev` 标记，使测试包追踪 `dev` 后端。若使用 `-LocalRuntimePath` 打入自编译 Runtime（自报版本 `dev`），启动时必须从管理员 PowerShell 设置 `AUTO_MAS_RUNTIME_EXE`，否则完整初始化时会被线上最新版覆盖；详见主仓 [`scripts/README.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/scripts/README.md)。
