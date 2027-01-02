@@ -88,7 +88,7 @@ export PLAYWRIGHT_DOWNLOAD_HOST="https://npmmirror.com/mirrors/playwright"
 - Rerun `uv sync --locked` or `vp install --frozen-lockfile` after setting these. Close the terminal to revert to default sources (or remove them with `Remove-Item Env:<NAME>` in PowerShell).
 - `uv` reads `UV_DEFAULT_INDEX` (not `PIP_INDEX_URL`), and Yarn 4 reads `YARN_NPM_REGISTRY_SERVER` (not `npm_config_registry`).
 - For persistent use, add them to your shell profile (`$PROFILE` / `~/.bashrc` / `~/.zshrc`) or user environment variables.
-- **Runtime** downloads try **CNB first, then GitHub** automatically; if both time out, download manually and set `AUTO_MAS_RUNTIME_EXE` (see Section 5).
+- **Runtime** downloads fetch trusted `SHA256SUMS.txt` via **CNB → GitHub** and the executable via **CNB → gh-proxy (3 nodes) → GitHub**; if all sources time out, download manually and set `AUTO_MAS_RUNTIME_EXE` (see Section 5).
 
 ## 3. Start from Source
 
@@ -151,7 +151,7 @@ Backend logs live in `debug/app.log` (start from the latest `应用运行环境:
 | Clicking Retry reports activation timeout or forced termination | Leftover backend shutdown state from the prior failure | Close the window and confirm `main.py` exited, fix the first error, and relaunch |
 | Runtime download times out | Both CNB and GitHub Releases are unreachable | Download the version in `res/runtime-version.txt` manually and set `AUTO_MAS_RUNTIME_EXE` |
 | Port `5173` / `36164` already in use | Stale dev process or a second worktree | Stop the stale process; use Option C with `-- --port 5174` for a second worktree |
-| `pytest-of-*` errors inside `debug/app.log` | Local pytest runs log into the same file | Jump to the latest `应用运行环境: development` session |
+| `pytest-of-*` errors inside `debug/app.log` | Older versions wrote pytest logs into the same file (pytest now disables file logging by default) | Jump to the latest `应用运行环境: development` session, or clear the old log |
 
 ## Common `vp` Commands (in `frontend/`)
 

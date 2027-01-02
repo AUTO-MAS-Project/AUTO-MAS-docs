@@ -88,7 +88,7 @@ export PLAYWRIGHT_DOWNLOAD_HOST="https://npmmirror.com/mirrors/playwright"
 - 设完后直接重跑 `uv sync --locked` 或 `vp install --frozen-lockfile`；关闭终端即恢复默认源（PowerShell 也可手动执行 `Remove-Item Env:<变量名>`）。
 - `uv` 使用 `UV_DEFAULT_INDEX`（而非 `PIP_INDEX_URL`），Yarn 4 使用 `YARN_NPM_REGISTRY_SERVER`（而非 `npm_config_registry`）。
 - 若要长期生效，可将上述变量写入个人 Shell 配置（PowerShell `$PROFILE` / `~/.bashrc` / `~/.zshrc`）或 Windows 用户环境变量。
-- **Runtime** 首次下载按 **CNB 优先、GitHub 兜底** 自动切换；若两者均超时，见下方第 5 节手动下载并设置 `AUTO_MAS_RUNTIME_EXE`。
+- **Runtime** 首次下载时，可信 `SHA256SUMS.txt` 走 **CNB → GitHub**，可执行文件走 **CNB → gh-proxy 三节点 → GitHub**；均超时时见下方第 5 节手动下载并设置 `AUTO_MAS_RUNTIME_EXE`。
 
 ## 3. 启动源码
 
@@ -151,7 +151,7 @@ Set-Location frontend; vp install --frozen-lockfile; Set-Location ..
 | 点「重试」后提示 `自动业务放行确认超时` / `后端被强制停止` | 上次失败启动的残留收尾状态 | 关闭窗口并确认 `main.py` 进程已退出，解决首条报错后再起 |
 | Runtime 下载超时 | CNB 与 GitHub Releases 均不可达 | 对照 `res/runtime-version.txt` 手动下载，设置 `$env:AUTO_MAS_RUNTIME_EXE = '<绝对路径>'` |
 | `5173` / `36164` 端口占用 | 残留进程或并行开了多个 worktree | 关闭残留进程；第二个 worktree 改用方式 C 并加 `-- --port 5174` |
-| `debug/app.log` 出现大量 `pytest-of-*` 报错 | 本地 pytest 也写入了同一日志文件 | 跳到最近一段 `应用运行环境: development` 开始查 |
+| `debug/app.log` 出现大量 `pytest-of-*` 报错 | 旧版跑过 pytest 后曾写入同一文件（当前 pytest 已默认关闭文件日志） | 跳到最近一段 `应用运行环境: development` 开始查，或清空旧日志 |
 
 ## 常用 `vp` 命令速查（`frontend/` 下）
 
