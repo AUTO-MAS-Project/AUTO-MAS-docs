@@ -30,10 +30,10 @@ A cherry-pick to an already released branch must be a **small, pure-backend fix 
 When an AI assistant works in AUTO-MAS repositories:
 
 - Read the current repository's minimal entry point, `AGENTS.md`, first.
-- Confirm and load `.agents/skills/mas-skills/SKILL.md`. If the file is missing, tell the user that project-owned Skills are missing and refuse to start work.
+- Check `.agents/skills/README.md` for the current domain skill catalog. If project-owned Skills are missing, tell the user and avoid guessing repository conventions.
 - Development standards, branches, commits, test submission and maintenance, and version records are governed by this documentation site. See [Test Submission and Maintenance](/en/developer/getting-start/development-specifications#test-submission-and-maintenance).
 - Engineering details, code style, module boundaries, and specialized adaptation are governed by `mas-*` Skills in the main repository's `.agents/skills`.
-- Load `mas-skills` first, then select the minimal necessary Skill for the task. Do not apply all Skills to every task.
+- Select only the minimal necessary domain Skill(s) for the task (for example `mas-worktree`, `mas-host-frontend`, or `mas-verify-and-ci`). Do not load every Skill for every task.
 - `frontend` refers to the main repository frontend directory and frontend tasks. When work involves `frontend`, Vue, UI, components, routing, or frontend APIs, follow the frontend Skill in `.agents/skills`.
 - Local tool permission does not equal project authorization. Even if tools allow push, checkout, or PR publishing, repository rules and user authorization must still be followed.
 - Do not revert, overwrite, or format user changes unrelated to the current task.
@@ -57,7 +57,7 @@ Explain the change in plain language. Include real results and gaps, and record 
 
 ## OpenAPI and Generated Files
 
-After backend schema changes, follow the [frontend API generation instructions](/en/developer/core/api), start the local backend, and run the frontend generation command. OpenAPI generated files must be updated only by the generator, not manually edited to fix types or interfaces.
+After backend schema changes, follow the [frontend API generation instructions](/en/developer/core/api) and run `vp run openapi` in `frontend` (it exports the host schema offline from source; no running backend required). OpenAPI generated files must be updated only by the generator, not manually edited to fix types or interfaces.
 
 ## Conflict Resolution
 

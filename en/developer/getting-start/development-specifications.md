@@ -157,7 +157,7 @@ A PR with user-visible changes adds one fragment under `changelog.d/`: `<PR numb
 
 Pure documentation, CI, tests, and internal refactors use the `skip-changelog` PR label. For a feature first introduced in the current release cycle, changes within the same beta need no fragment; changes across betas use `beta-only: true` and are omitted from the stable summary. See the [fragment guide](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/changelog.d/README.md) for project keys, categories, attribution, and exceptions.
 
-The nightly workflow (23:30 Beijing time) compiles merged fragments into the Unreleased section of `CHANGELOG.md`. Release preparation also compiles remaining fragments. Ordinary PRs do not edit `CHANGELOG.md`, `res/version.json`, or version numbers; the release PR sets the version.
+Fragments stay on the branch and are compiled into the new version section and removed when release preparation runs (no longer absorbed on a nightly schedule). Ordinary PRs do not edit `CHANGELOG.md`, `res/version.json`, or version numbers; the release PR sets the version.
 
 ## Backend Comments
 

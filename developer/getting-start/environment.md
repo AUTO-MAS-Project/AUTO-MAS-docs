@@ -1,294 +1,171 @@
 # 环境配置
 
-开发主程序或调试插件前，请先配置好本地 AUTO-MAS 开发环境。
+照着这一页从上往下做，即可完成「装工具 → 拉代码 → 装依赖 → 启动源码」。
 
-## 技术栈
+## 1. 安装前置工具（仅首次）
 
-### 后端
+Python 3.12（`.python-version`）、Node.js 24（`frontend/.node-version`）和 Yarn 4（`frontend/yarn.lock`）都会由 `uv` 与 `vp` 自动接管，**不需要手动安装 Python、Node.js 或执行 `corepack enable`**。
 
-- **Python**：3.12.x
-- **环境与依赖管理**：uv（`pyproject.toml` + `uv.lock`）
-- **Web 框架**：FastAPI
-- **实时通信**：WebSockets
+| 工具 | Windows（PowerShell） | macOS / Linux | 用途 |
+| --- | --- | --- | --- |
+| **Git** | `winget install --id Git.Git -e` | 系统包管理器 | 拉取与提交代码 |
+| **uv** | `winget install --id=astral-sh.uv -e` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` | 后端 Python 环境与依赖（建议 0.12+） |
+| **vp（Vite+）** | `irm https://vite.plus/ps1 \| iex` | `curl -fsSL https://vite.plus \| bash` | 前端运行时、包管理、构建与测试 |
+| **VC++ 运行库** | [下载最新 x64 可再发行包](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist?view=msvc-170) | 不需要 | Windows 原生运行依赖 |
 
-### 前端
+装完后**重新打开终端**（已打开的 IDE 需重启），验证工具就绪：
 
-- **框架**：Vue 3 + TypeScript
-- **UI 组件库**：Ant Design Vue 4.x
-- **桌面端**：Electron
-- **统一工具链**：Vite+（`vp` CLI，集成 Vite、Node.js 与包管理器环境管理、构建、代码检查、格式化与测试）
-- **路由**：Vue Router 4
-- **状态管理**：Pinia 3.x
+```powershell
+git --version; uv --version; vp --version; vp env doctor
+```
 
-## 环境要求
+::: info 根目录 `.env` 已废弃
+应用环境不再读取 `.env`（源码启动默认开发环境，打包版显式传入 `AUTO_MAS_ENV=production`）。
+:::
 
-开始之前，只需安装以下 4 个基础工具。Python、Node.js 和 Yarn 都会由 `uv` 与 `vp` 自动管理，无需逐个手动安装配置。
-
-### 1. uv（后端工具链）
-
-- **安装方式**：参考 [uv 官方安装文档](https://docs.astral.sh/uv/getting-started/installation/)。
-  - Windows（PowerShell）：运行 `winget install --id=astral-sh.uv -e`，安装完成后重新打开终端。
-- **推荐版本**：0.12+
-- **说明**：uv 会按仓库 `.python-version` 自动配置 Python 3.12（当前为 `3.12.13`），无需单独安装 Python。
-
-### 2. Vite+ / `vp`（前端统一工具链）
-
-- **安装方式**：参考 [Vite+ 官方文档](https://viteplus.dev/)。
-  - Windows（PowerShell）：运行 `irm https://vite.plus/ps1 | iex`（也可直接从官网下载 `vp-setup.exe` 安装），安装完成后重新打开终端。
-  - macOS / Linux：运行 `curl -fsSL https://vite.plus | bash`。
-- **说明**：`vp` 会自动接管前端所需的 Node.js 运行环境与包管理器（Yarn），并统一执行依赖安装、脚本运行、代码检查、格式化和测试，**无需单独安装 Node.js 或手动执行 `corepack enable`**。
-
-### 3. Git
-
-- **安装方式**：前往 [Git 官网](https://git-scm.com/downloads) 下载安装包并安装。
-
-### 4. Visual C++ 运行库（Windows）
-
-- **安装方式**：下载并安装[最新受支持的 Visual C++ 可再发行程序包](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist?view=msvc-170)。
-
-## 快速开始
-
-除明确说明进入 `frontend` 目录的步骤外，其余命令均在仓库根目录执行。
-
-### 1. 克隆项目
+## 2. 拉取代码并安装依赖
 
 ::: code-group
 
 ```powershell [PowerShell]
 git clone --branch dev https://github.com/AUTO-MAS-Project/AUTO-MAS.git
 cd AUTO-MAS
+
+# 1. 后端：创建/复用根目录 .venv，并按 uv.lock 安装运行与开发依赖
+uv sync --locked
+
+# 2. 前端：严格按 yarn.lock 安装依赖
+Set-Location frontend
+vp install --frozen-lockfile
+Set-Location ..
 ```
 
 ```bash [Bash]
 git clone --branch dev https://github.com/AUTO-MAS-Project/AUTO-MAS.git
 cd AUTO-MAS
-```
 
-:::
-
-准备提交改动时，请从最新的上游 `dev` 新建开发分支，详见[开发规范](/developer/getting-start/development-specifications.md#git-分支)。
-
-### 2. 后端环境搭建
-
-::: code-group
-
-```powershell [PowerShell]
-uv --version
+# 1. 后端：创建/复用根目录 .venv，并按 uv.lock 安装运行与开发依赖
 uv sync --locked
-```
 
-```bash [Bash]
-uv --version
-uv sync --locked
-```
-
-:::
-
-`uv sync --locked` 会按 `.python-version` 准备好 Python，在仓库根目录创建或复用 `.venv`，并严格按 `uv.lock` 安装运行依赖和开发依赖（包含 Ruff、pytest 等），不会改动锁文件。
-
-日常开发中，不需要手动创建或激活虚拟环境，也无需执行 `pip install -r requirements.txt`：
-
-- 在 IDE 中，将 Python 解释器选择为仓库内的 `.venv\Scripts\python.exe`。
-- 每次拉取最新代码后，重新执行 `uv sync --locked` 即可同步依赖。
-
-### 3. 前端环境搭建
-
-::: code-group
-
-```powershell [PowerShell]
-cd frontend
-vp --version
-vp install
-```
-
-```bash [Bash]
-cd frontend
-vp --version
-vp install
+# 2. 前端：严格按 yarn.lock 安装依赖
+cd frontend && vp install --frozen-lockfile && cd ..
 ```
 
 :::
 
-`vp install` 会自动准备前端所需的 Node.js 与 Yarn 环境，并按仓库配置安装所有依赖。
+### 镜像源切换（下载慢或超时时）
 
-如果 Electron 二进制文件下载缓慢或失败，可在安装前临时指定 npmmirror 镜像：
+建议只用环境变量在**当前终端**临时切换，**不要修改并提交**仓库内的 `frontend/.yarnrc.yml`、`pyproject.toml` 或锁文件：
 
 ::: code-group
 
 ```powershell [PowerShell]
+# 后端 PyPI（uv）
+$env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+
+# 前端依赖与 Electron（vp 底层调用 Yarn 4）
+$env:YARN_NPM_REGISTRY_SERVER = "https://registry.npmmirror.com"
 $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
-vp install
+
+# 仅跑 E2E 安装 Chromium 时需要
+$env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright"
 ```
 
 ```bash [Bash]
-ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/" vp install
+# 后端 PyPI（uv）
+export UV_DEFAULT_INDEX="https://pypi.tuna.tsinghua.edu.cn/simple"
+
+# 前端依赖与 Electron（vp 底层调用 Yarn 4）
+export YARN_NPM_REGISTRY_SERVER="https://registry.npmmirror.com"
+export ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
+
+# 仅跑 E2E 安装 Chromium 时需要
+export PLAYWRIGHT_DOWNLOAD_HOST="https://npmmirror.com/mirrors/playwright"
 ```
 
 :::
 
-PowerShell 的设置在当前终端窗口内生效，关闭后自动失效；Bash 的写法只影响这一次命令，两者都不会修改系统全局配置。
+- 设完后直接重跑 `uv sync --locked` 或 `vp install --frozen-lockfile`；关闭终端即恢复默认源（PowerShell 也可手动执行 `Remove-Item Env:<变量名>`）。
+- `uv` 使用 `UV_DEFAULT_INDEX`（而非 `PIP_INDEX_URL`），Yarn 4 使用 `YARN_NPM_REGISTRY_SERVER`（而非 `npm_config_registry`）。
+- 若要长期生效，可将上述变量写入个人 Shell 配置（PowerShell `$PROFILE` / `~/.bashrc` / `~/.zshrc`）或 Windows 用户环境变量。
+- **Runtime** 首次下载时，可信 `SHA256SUMS.txt` 走 **CNB → GitHub**，可执行文件走 **CNB → gh-proxy 三节点 → GitHub**；均超时时见下方第 5 节手动下载并设置 `AUTO_MAS_RUNTIME_EXE`。
 
-#### 前端统一工具链 `vp` 常用命令
+## 3. 启动源码
 
-前端已统一使用 `vp`（Vite+）管理运行环境与开发任务。日常开发在 `frontend/` 目录下常用命令如下：
-
-| 用途 | 命令 | 说明 |
-| --- | --- | --- |
-| 安装 / 同步依赖 | `vp install` | 自动调用项目声明的 Yarn 安装依赖；CI 或需严格按锁文件安装时使用 `vp install --frozen-lockfile` |
-| 运行项目脚本 | `vp run <脚本名>` | 执行 `package.json` 中的脚本，如 `vp run dev:frontend`、`vp run dev:fullstack`、`vp run build` |
-| 代码检查与格式化 | `vp check` | 一键执行代码检查与格式校验（也可按需单独运行 `vp lint` 或 `vp fmt`） |
-| 运行前端单元测试 | `vp test` | 运行 Vitest 单元测试 |
-| 调用本地依赖工具 | `vp exec <命令>` | 使用项目本地依赖中的命令行工具，如 `vp exec playwright ...` |
-| 查看当前环境 | `vp env` | 查看当前由 `vp` 接管的 Node.js 和包管理器版本 |
-
-### 4. 启动软件
+开发端默认监听 `http://127.0.0.1:36164`（接口文档 `/docs`），与正式版 `36163` 隔离、可同时运行。
 
 ::: tip 管理员权限
-
-调试需要管理员权限的游戏或模拟器控制功能时，请以管理员身份运行终端或 IDE。开发环境下，后端不会自动提权。
-
-如果使用 JetBrains IDE 或 VS Code，可以直接以管理员身份启动 IDE，这样在 IDE 内打开的终端也会自动具备管理员权限。
-
+调试需要操作模拟器或窗口的功能时，请以**管理员身份**运行终端或 IDE。开发态后端不会自动提权。
 :::
 
-下面两种启动方式都会运行你本地的后端代码，按需要选择一种即可。
-
-#### 4.1 分别启动后端与前端
-
-这种方式适合同时调试前后端代码，或在 IDE 中为后端打断点。
-
-1. **启动后端服务**
-
-   在仓库根目录执行：
-
-   ::: code-group
-
-   ```powershell [PowerShell]
-   uv run --locked python main.py
-   ```
-
-   ```bash [Bash]
-   uv run --locked python main.py
-   ```
-
-   :::
-
-   从源码启动时，后端默认处于开发模式并监听 `http://127.0.0.1:36164`（可访问 `http://127.0.0.1:36164/docs` 查看接口文档；正式打包版默认使用 `36163` 端口）。保持该终端运行即可。
-
-2. **启动前端服务**
-
-   在仓库根目录新开一个终端，执行：
-
-   ::: code-group
-
-   ```powershell [PowerShell]
-   cd frontend
-   vp run dev:frontend
-   ```
-
-   ```bash [Bash]
-   cd frontend
-   vp run dev:frontend
-   ```
-
-   :::
-
-   前端开发服务器会在 `http://localhost:5173` 启动，随后打开的 Electron 窗口会自动连接上面运行中的后端。注意 `vp run dev:frontend` 只启动前端，运行前请先确认后端已启动。
-
-#### 4.2 一次性启动后端与前端
-
-如果不需要调试后端断点，只想快速把整个程序跑起来，可以在仓库根目录执行：
+### 方式 A：直接跑起来（推荐）
 
 ```powershell
 cd frontend
-vp run dev:fullstack
+vp run dev
 ```
 
-在 Windows 上，该命令会自动获取 **AUTO-MAS Runtime** 来启动并托管本地后端。
+Windows 会自动下载并校验缓存 **AUTO-MAS Runtime**，拉起 Vite（`5173`）、Electron 与后端；退出窗口时自动回收后端进程树。
 
-若 Runtime 自动下载失败，可以手动下载并指定路径：
+### 方式 B：给 Python 后端打断点
 
-1. 打开 `res/runtime-version.txt`，查看当前需要的 Runtime 版本号。
-2. 前往 [AUTO-MAS-Runtime 发布页](https://github.com/AUTO-MAS-Project/AUTO-MAS-Runtime/releases)，下载对应版本的 `auto-mas-runtime-<版本>.exe`。
-3. 在终端设置环境变量 `AUTO_MAS_RUNTIME_EXE` 后再启动前后端：
+```powershell
+# 终端一（仓库根目录）
+uv run --no-sync python main.py
 
-   ```powershell
-   $env:AUTO_MAS_RUNTIME_EXE = 'D:\Tools\AUTO-MAS-Runtime\auto-mas-runtime.exe'
-   cd frontend
-   vp run dev:fullstack
-   ```
-
-如需恢复自动获取 Runtime，在当前终端执行 `Remove-Item Env:AUTO_MAS_RUNTIME_EXE` 后重新启动即可。
-
-::: info 注意
-一次性启动前后端时无法在 IDE 中命中后端断点。如需断点调试后端，请使用[4.1 分别启动后端与前端](#_4-1-分别启动后端与前端)。
-:::
-
-## 在 IDE 中调试
-
-在 VS Code 中，将 Python 解释器选为仓库的 `.venv\Scripts\python.exe`，以仓库根目录为工作目录启动调试 `main.py`；另开一个终端，在 `frontend/` 下运行 `vp run dev:frontend`。
-
-宿主启动后，插件入口与热重载调试方式见[插件开发与调试](/developer/plugins/fundamentals/develop)。
-
-你可以把下面的后端调试配置保存到 `.vscode/launch.json`（如需调试涉及提权的功能，请以管理员身份启动 VS Code）：
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "调试 AUTO-MAS 后端",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/main.py",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal"
-    }
-  ]
-}
+# 终端二（frontend/ 目录）
+vp run dev:frontend
 ```
 
-## 常见问题
+### 方式 C：纯浏览器预览 / 非 Windows
 
-### Q: 还需要手动激活 Python 虚拟环境吗？
+```powershell
+# 终端一（frontend/ 目录）
+vp run backend
 
-**A**：不需要。直接用 `uv run --locked python main.py` 就会自动在项目虚拟环境中运行后端；在 IDE 中选择 `.venv\Scripts\python.exe` 即可。
+# 终端二（frontend/ 目录；并行预览第二个 worktree 可加 -- --port 5174）
+vp run web
+```
 
-### Q: 提示找不到 `uv` 命令？
+> 修改主仓源码时，若 `plugins/` 下放着旧 SDK 版本的插件仓，可只在当前终端临时设置 `$env:AUTO_MAS_PLUGIN_DEV_COMPLIANCE = '0'` 跳过 `BASE-S03` 静态拦截。
 
-**A**：安装完成后请先关闭并重新打开终端，再运行 `uv --version` 检查。如果仍然提示找不到，请参考 [uv 官方安装文档](https://docs.astral.sh/uv/getting-started/installation/) 检查安装路径是否已加入系统 `PATH`。
+## 4. 每次拉取 `dev` 后
 
-### Q: 提示找不到 `vp` 命令？
+拉新代码后顺手跑这两行，能避开大多数启动报错：
 
-**A**：安装 Vite+ 后请重新打开终端，并运行 `vp --version` 检查。如果依然找不到，请确认 Vite+ 安装目录已加入系统 `PATH`，或参考 [Vite+ 官方文档](https://viteplus.dev/) 重新安装。运行 `vp env` 可进一步检查当前接管的 Node.js 与包管理器状态。
+```powershell
+uv sync --locked
+Set-Location frontend; vp install --frozen-lockfile; Set-Location ..
+```
 
-### Q: `uv sync --locked` 提示锁文件需要更新？
+## 5. 启动报错速查
 
-**A**：先确认 `pyproject.toml`、`uv.lock` 和 `.python-version` 来自同一份代码。如果是你主动修改了依赖声明，请在仓库根目录执行 `uv lock` 更新锁文件，再运行 `uv sync --locked` 校验，并将修改后的依赖声明与锁文件一并提交。不要为了绕过报错删除 `uv.lock`。
+后端日志位于 `debug/app.log`（从最近一条 `应用运行环境: development` 往下看），Runtime 日志位于 `%APPDATA%\frontend-dev\auto-mas-runtime\debug\runtime\`。
 
-### Q: `vp install` 安装前端依赖失败？
+| 报错关键词 / 现象 | 常见根因 | 处理方式 |
+| --- | --- | --- |
+| `ENVIRONMENT_BROKEN` / `development path is missing` | 根目录没有实体 `.venv` | 运行 `uv sync --locked` |
+| `ENVIRONMENT_BROKEN` / `development path is a reparse point` | 用符号链接或目录联接代替 `.venv` | 删掉链接后运行 `uv sync --locked` 建实体目录，或改用方式 B |
+| `插件或业务初始化失败` / `缺少必需插件：…等 N 个`（`app.log` 含 `BASE-S03/CORE_VERSION_MISMATCH`） | `dev` 推进了 `auto_mas_core` 的 `.devN` 版本，本地 `plugins/` 旧插件被拦截 | 更新对应插件仓库，或临时设 `$env:AUTO_MAS_PLUGIN_DEV_COMPLIANCE = '0'` |
+| `缺少必需插件：general_adapter`（或新拆分专项） | 本地旧 `config/scripts.yaml` 引用了新拆出的外置插件 | 将对应插件仓放入 `plugins/`，或清理无关旧测试配置 |
+| 点「重试」后提示 `自动业务放行确认超时` / `后端被强制停止` | 上次失败启动的残留收尾状态 | 关闭窗口并确认 `main.py` 进程已退出，解决首条报错后再起 |
+| Runtime 下载超时 | CNB 与 GitHub Releases 均不可达 | 对照 `res/runtime-version.txt` 手动下载，设置 `$env:AUTO_MAS_RUNTIME_EXE = '<绝对路径>'` |
+| `5173` / `36164` 端口占用 | 残留进程或并行开了多个 worktree | 关闭残留进程；第二个 worktree 改用方式 C 并加 `-- --port 5174` |
+| `debug/app.log` 出现大量 `pytest-of-*` 报错 | 旧版跑过 pytest 后曾写入同一文件（当前 pytest 已默认关闭文件日志） | 跳到最近一段 `应用运行环境: development` 开始查，或清空旧日志 |
 
-**A**：可以按以下步骤排查：
+## 常用 `vp` 命令速查（`frontend/` 下）
 
-1. 删除 `frontend/node_modules`（保留仓库中的 `yarn.lock`）。
-2. 重新执行 `vp install`（如怀疑缓存异常，可先在 `frontend/` 下清理 Yarn 缓存 `yarn cache clean` 再重试）。
-3. 如果卡在 Electron 二进制下载，请按上文[前端环境搭建](#_3-前端环境搭建)设置 `ELECTRON_MIRROR` 镜像后重试。
+| 用途 | 命令 |
+| --- | --- |
+| 安装 / 同步依赖 | `vp install --frozen-lockfile` |
+| 启动全栈 / 仅前端 | `vp run dev` / `vp run dev:frontend` |
+| 类型与边界检查 | `vp run typecheck` |
+| Lint + 格式化检查 | `vp check`（单跑：`vp lint` / `vp fmt`） |
+| 单元测试 | `vp test` |
+| 构建桌面端产物 | `vp run build` |
 
-### Q: 后端启动或操作模拟器时提示权限不足？
+## 下一步
 
-**A**：涉及游戏或模拟器控制等功能时需要管理员权限。请尝试：
-
-- 以管理员身份打开 PowerShell 或 Git Bash 后再启动后端；
-- 或以管理员身份启动 VS Code / JetBrains IDE。
-
-### Q: Electron 窗口无法打开？
-
-**A**：请依次检查：
-
-1. 前端开发服务器是否正常启动（`http://localhost:5173`）。
-2. 后端服务是否已经运行（可访问 `http://127.0.0.1:36164/docs` 确认）。单独启动前端时请使用 `vp run dev:frontend`。
-3. 终端中是否输出了具体报错信息。
-
----
-
-**感谢您对 AUTO-MAS 项目的贡献！** 🎉
+- 了解分支、提交与 PR 规范：[开发规范](/developer/getting-start/development-specifications.md)
+- 运行测试与本地一键 PR 预检：[测试与验证](/developer/getting-start/testing.md)
+- 插件契约、共享环境与 worktree 进阶：[开发与调试](/developer/getting-start/develop.md)

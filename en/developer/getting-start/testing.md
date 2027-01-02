@@ -5,7 +5,7 @@ Verification in the main repository has three layers. They answer different ques
 | Layer | Covers | Runs on | In CI |
 | --- | --- | --- | --- |
 | pytest regression | Backend contracts, config round-trips, minimal scheduling and adapter behavior | Local `uv run --no-sync python -m pytest` | Yes; PRs targeting `dev` run the full suite on Windows and Ubuntu |
-| Browser E2E | User paths that go through the real HTTP/WebSocket stack | Local `yarn e2e` | No; only the E2E infrastructure contract self-check (seconds) |
+| Browser E2E | User paths that go through the real HTTP/WebSocket stack | Local `vp run e2e` | No; only the E2E infrastructure contract self-check (seconds) |
 | `@real` run | Real script, emulator, account, and one real dispatch | Author's machine | Never |
 
 ## pytest regression
@@ -24,6 +24,21 @@ uv run --no-sync python -m pytest tests -q                               # full 
 - A full pytest run includes collection; there is no separate `--collect-only` merge gate.
 - [Test Submission and Maintenance](/en/developer/getting-start/development-specifications#test-submission-and-maintenance) is the authority for submission, maintenance, and PR evidence. The main repository's `tests/AGENTS.md` describes test locations and entry points.
 
+## Local one-command PR preflight (`ci_checks.py`)
+
+`.github/ci-checks.toml` in the main repository is the single source of truth for PR checks. Run the matching checks locally from the repository root before opening a PR:
+
+```powershell
+# Run checks matching the current diff (pass --skip-changelog for docs/tests/CI-only PRs)
+uv run --no-sync python scripts/ci_checks.py check
+
+# Fast checks only
+uv run --no-sync python scripts/ci_checks.py check --fast
+
+# List all registered checks
+uv run --no-sync python scripts/ci_checks.py list
+```
+
 ## Browser E2E
 
 The only entry point is `frontend/e2e/run.mjs`. It creates a one-off run root, starts the backend and the frontend, selects tests by tag, and deletes the root when they exit. Do not bypass it and run `playwright test` directly.
@@ -31,20 +46,20 @@ The only entry point is `frontend/e2e/run.mjs`. It creates a one-off run root, s
 First-time setup:
 
 ```powershell
-uv sync --locked --group dev
+uv sync --locked
 Set-Location frontend
-yarn install --immutable
-yarn playwright install chromium
+vp install --frozen-lockfile
+vp exec playwright install chromium
 ```
 
 Run every later command from `frontend/`:
 
 | Command | Scope |
 | --- | --- |
-| `yarn e2e:check` | Infrastructure contract self-check plus the E2E TypeScript check; run it after touching the launcher or the seed rules |
-| `yarn e2e` | All non-`@real` tests |
-| `yarn e2e:smoke` / `:init` / `:queue` / `:scheduler` / `:settings` / `:history` / `:recovery` / `:notify` | A single tag |
-| `yarn e2e --grep '@queue\|@scheduler'` | Any combination of tags; the argument is a regular expression |
+| `vp run e2e:check` | Infrastructure contract self-check plus the E2E TypeScript check; run it after touching the launcher or the seed rules |
+| `vp run e2e` | All non-`@real` tests |
+| `vp run e2e:smoke` / `:init` / `:queue` / `:scheduler` / `:settings` / `:history` / `:recovery` / `:notify` | A single tag |
+| `vp run e2e --grep '@queue\|@scheduler'` | Any combination of tags; the argument is a regular expression |
 
 Current tags: `@smoke` page navigation, `@init` backend cold start, `@queue` queue create/rename with persistence after reload, `@scheduler` start blocked without tasks, `@settings` persistence and rollback on save failure, `@history` navigation and filtering, `@recovery` connection rebuild after reload, `@notify` test notification delivery and disabled channels, `@real` real dispatch. The `@notify` system-channel test displays an actual Windows notification; it is skipped on other platforms.
 
@@ -68,14 +83,14 @@ An E2E test only counts if it fails when the code it guards is actually broken. 
 ### Where to look on failure
 
 - `frontend/test-results/browser/`: screenshots, trace, video.
-- `frontend/playwright-report/browser/`: HTML report, opened by `yarn e2e:report`.
+- `frontend/playwright-report/browser/`: HTML report, opened by `vp run e2e:report`.
 - `<data root>/debug/app.log`: backend log, deleted with the run root by default, kept with `KEEP_ROOT=1`, written into the specified data root with `--in-place`. The launcher prints the data root path.
 
 ## Author-local real run
 
 ```powershell
 Set-Location frontend
-yarn e2e:real --grep '@real'
+vp run e2e:real --grep '@real'
 ```
 
 **Automatic target selection by default**: the launcher reads `config/scripts.yaml` from the current checkout, picks the first managed script with an enabled account and selects that account, and prints the selected target at startup. The legacy `config/ScriptConfig.json` is only a fallback for a data root that has not completed configuration migration; migrated data roots use YAML. If a migrated root is missing its YAML file, the launcher fails and configuration must first be restored in the application. In a worktree, set `AUTO_MAS_E2E_TEMPLATE_ROOT` to your main checkout containing the real configuration. The repository contains only code and tests: it ships no game resources, script installs, or test accounts, so a real run uses the scripts already installed on your machine and the accounts already configured in MAS. Only set `AUTO_MAS_E2E_SCRIPT_ID`, `AUTO_MAS_E2E_USER_ID`, and `AUTO_MAS_E2E_ACCOUNT_NAME` when you want a specific account; a target that does not exist fails instead of silently switching to another account.
@@ -84,14 +99,14 @@ yarn e2e:real --grep '@real'
 - A machine-wide atomic lock lives in `%SystemRoot%\Temp\AUTO-MAS`, so only one real run per machine at a time. If a forced kill leaves a lock file, confirm nothing is running before deleting it manually.
 - Script installs and emulators still point at the real local environment; config injection and recovery can change game state or consume resources, so pick a suitable managed script and account.
 - It verifies the task terminal state and account result that MAS publicly reports, not every in-game step. Failures are not replayable, and reports or terminal output may contain local information; review before sharing and never upload the whole result directory.
-- The summary and selected screenshots are under `frontend/test-results/real/`; the HTML report is under `frontend/playwright-report/real/`. Open it from `frontend/` with `yarn playwright show-report playwright-report/real`.
+- The summary and selected screenshots are under `frontend/test-results/real/`; the HTML report is under `frontend/playwright-report/real/`. Open it from `frontend/` with `vp exec playwright show-report playwright-report/real`.
 
 ### Batch runs across every adapter
 
 ```powershell
-yarn e2e:real:all --list                        # list enabled account targets, run nothing
-yarn e2e:real:all                               # all targets, one at a time
-yarn e2e:real:all --only MaaConfig,SrcConfig    # only accounts of the named adapters
+vp run e2e:real:all --list                        # list enabled account targets, run nothing
+vp run e2e:real:all                               # all targets, one at a time
+vp run e2e:real:all --only MaaConfig,SrcConfig    # only accounts of the named adapters
 ```
 
 Each enabled account is a target, so an adapter with several enabled accounts runs once for each account. Each target gets its own isolated run root and lock and writes one result under `test-results/real-batch/<n>-<adapter>-<account>/`; one failure does not stop the rest. Expect 20-30 seconds of fixed overhead per target because every target restarts the service pair. `--in-place` is rejected, and the emulator comes from each target's own managed-script binding. The HTML report retains only the last target's run.
@@ -102,12 +117,12 @@ The assistant can act on the requests below; it must not bypass `run.mjs` and `r
 
 | You say | The assistant runs |
 | --- | --- |
-| UI is changed, did I break anything? | `yarn e2e --grep '@smoke\|@<related tag>'` |
-| The launcher or seed rules changed | `yarn e2e:check` |
-| Scheduling, a task, or an adapter changed | `yarn e2e:real`, or `yarn e2e:real:all --only <adapter>` |
-| Which real targets does this machine have? | `yarn e2e:real:all --list` |
+| UI is changed, did I break anything? | `vp run e2e --grep '@smoke\|@<related tag>'` |
+| The launcher or seed rules changed | `vp run e2e:check` |
+| Scheduling, a task, or an adapter changed | `vp run e2e:real`, or `vp run e2e:real:all --only <adapter>` |
+| Which real targets does this machine have? | `vp run e2e:real:all --list` |
 
-**Between opening a PR and the review, the assistant must hand you this table**: the commands relevant to the changed path, what each one produces (screenshots, HTML report, `real-e2e-summary.json`), and a question about which one to run now. It may run the non-real commands itself; `@real` is author-local only and the assistant must never claim a real result it did not observe. The conventions live in `.agents/skills/mas-e2e/SKILL.md` and `.agents/skills/pr/SKILL.md` in the main repository.
+**Between opening a PR and the review, the assistant must hand you this table**: the commands relevant to the changed path, what each one produces (screenshots, HTML report, `real-e2e-summary.json`), and a question about which one to run now. It may run the non-real commands itself; `@real` is author-local only and the assistant must never claim a real result it did not observe. The conventions live in `.agents/skills/mas-verify-and-ci/SKILL.md` in the main repository.
 
 ## What to put in a PR
 
@@ -124,6 +139,6 @@ A single passing E2E or real run only shows that scenario passes on that commit;
 ## Related files
 
 - `docs/testing/e2e.md` in the main repository: coverage goals, test inventory, and troubleshooting.
-- `.agents/skills/mas-e2e/SKILL.md` in the main repository: E2E conventions for AI assistants.
+- `.agents/skills/mas-verify-and-ci/SKILL.md` in the main repository: testing, CI, and E2E conventions for AI assistants.
 - `frontend/e2e/run.mjs` and `frontend/e2e/fixtures.ts`: the launcher and the shared test fixtures.
 - `frontend/e2e/real-batch.mjs`: the entry point that runs every adapter's real flow one after another.
