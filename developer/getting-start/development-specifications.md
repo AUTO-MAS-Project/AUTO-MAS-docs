@@ -16,7 +16,7 @@
 
 ## 使用 AI 助手
 
-使用 AI 编程助手参与开发前，请先确认主仓库中存在并已加载 `.agents/skills/mas-skills/SKILL.md`，让 AI 遵循项目既定的工作流与规范。
+使用 AI 编程助手参与开发前，请先查阅主仓库的 [AGENTS.md](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/AGENTS.md) 与 [`.agents/skills/README.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/README.md)，按改动领域按需加载对应 Skill（例如 `mas-worktree`、`mas-verify-and-ci`）。
 
 ## Git 分支
 
@@ -156,7 +156,7 @@ feat(core): 改进数据库连接模块
   ```
 
 - **无需写碎片的情况**：纯文档、CI、测试和用户无感知的重构，为 PR 打上 `skip-changelog` 标签即可。本发版周期内刚引入的新功能，在同一个 beta 内的微调不写碎片；跨 beta 的调整添加 `beta-only: true`（转正式版汇总时会自动忽略）。完整分类、项目键与细则见[更新日志碎片说明](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/changelog.d/README.md)。
-- **自动汇总**：GitHub Actions 每天北京时间 23:30 会将已合并的碎片自动汇总到 `CHANGELOG.md` 的「未发布」小节，发版时再统一写入版本号。
+- **自动汇总**：碎片保留在分支上，由「准备发版」工作流统一编译进新版本段并删除，不再定时入账。
 
 ## 后端注释
 

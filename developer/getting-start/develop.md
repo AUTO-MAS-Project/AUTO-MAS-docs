@@ -172,12 +172,20 @@ SDK 的稳定发行版在同一主版本内保持公开接口和行为向后兼�
 
 ## 选择后端环境
 
-待该机制的开发者补充。
+开发模式下有三种常见后端环境选择，按是否需要断点、是否已有独立 `.venv` 决定：
+
+1. **标准源码环境（默认推荐）**：在仓库根目录执行 `uv sync --locked` 建立实体 `.venv`，再使用 `vp run dev`（全栈托管）或 `uv run --locked python main.py` + `vp run dev:frontend`（后端断点）。Runtime 拒绝符号链接/目录联接形式的 `.venv`。
+2. **复用安装版 Python 环境**：不想在源码目录另建 `.venv` 时，通过环境变量 `AUTO_MAS_BACKEND_REPO` 或根目录 `启动源码后端.cmd` 让安装版直接加载本地开发源码并复用其受管环境（默认仍使用独立开发数据目录与 `36164` 端口）。
+3. **只改主仓源码时跳过本地旧插件版本拦截**：若 `plugins/` 下克隆的插件仓仍停留在旧 `auto-mas-core` 版本，可临时设置 `AUTO_MAS_PLUGIN_DEV_COMPLIANCE=0` 跳过加载前 `BASE-S03` 静态阻断；详见主仓 [`docs/developer-backend.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/docs/developer-backend.md) 与 [`CONTRIBUTING.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/CONTRIBUTING.md)。
 
 ## 工作树与开发数据隔离
 
-待该机制的开发者补充。
+- **端口与实例隔离**：开发后端默认 `36164`，与正式安装版 `36163` 隔离；开发态 Electron `userData` 与正式版分开，且自动调度默认暂停（需要测试自动调度时显式设 `AUTO_MAS_DEVELOPER_AUTOMATION=1`）。
+- **多 worktree 并行**：`vp run dev` 固定监听 Vite `5173`，同时预览第二个 worktree 时改用 `vp run backend` + `vp run web -- --port 5174`。
+- **共享 Python 池与专用测试包**：多 worktree 可用 `UV_PROJECT_ENVIRONMENT` 指向仓外固定环境目录，或配合专用测试包使用 `scripts/dev-backend.ps1 Check` / `Start`。操作前先阅读主仓 [`.agents/skills/mas-worktree/SKILL.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-worktree/SKILL.md) 与 [`docs/developer-backend.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/docs/developer-backend.md#精简-worktree可选)。
 
 ## Runtime 与验证包的后端来源
 
-待该机制的开发者补充。
+- **日常安装版**：使用随包或初始化时对齐的 Runtime，追踪对应 `release/<版本>` 分支并自动维护受管工作区。
+- **源码全栈开发（`vp run dev`）**：`frontend/scripts/dev.cjs` 按 `res/runtime-version.txt` 从 CNB（失败时回退 GitHub Releases）自动下载并校验缓存到 `frontend/node_modules/.cache/auto-mas-runtime/<版本>/`；两者均超时时可手动下载后设置 `AUTO_MAS_RUNTIME_EXE`。
+- **本地验证包（`scripts/build-local-package.ps1`）**：打包时会写入 `resources/auto-mas-backend-dev` 标记，使测试包追踪 `dev` 后端。若使用 `-LocalRuntimePath` 打入自编译 Runtime（自报版本 `dev`），启动时必须从管理员 PowerShell 设置 `AUTO_MAS_RUNTIME_EXE`，否则完整初始化时会被线上最新版覆盖；详见主仓 [`scripts/README.md`](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/scripts/README.md)。

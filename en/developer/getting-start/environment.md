@@ -1,264 +1,180 @@
 # Environment Setup
 
-Core and plugin development share this environment. Start the local AUTO-MAS host before developing or debugging a plugin.
+Follow this single page top to bottom: install tools, clone the repo, install dependencies, and start from source.
 
-## Technology Stack
+## 1. Install Prerequisites (One-Time)
 
-### Backend
+Python 3.12 (`.python-version`), Node.js 24 (`frontend/.node-version`), and Yarn 4 (`frontend/yarn.lock`) are managed automatically by `uv` and `vp`. **No manual Python, Node.js, or Corepack setup is needed.**
 
-- **Python**: 3.12.x
-- **Environment and dependency management**: uv (`pyproject.toml` + `uv.lock`)
-- **Web framework**: FastAPI
-- **Realtime communication**: WebSockets 15.0.1
-- **Logging**: Loguru 0.7.3
-- **Image processing**: OpenCV, Pillow, PyAutoGUI
-- **OCR**: RapidOCR (ONNX Runtime)
+| Tool | Windows (PowerShell) | macOS / Linux | Purpose |
+| --- | --- | --- | --- |
+| **Git** | `winget install --id Git.Git -e` | System package manager | Clone and commit |
+| **uv** | `winget install --id=astral-sh.uv -e` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` | Backend Python environment & deps (0.12+ recommended) |
+| **vp (Vite+)** | `irm https://vite.plus/ps1 \| iex` | `curl -fsSL https://vite.plus \| bash` | Frontend runtime, package manager, build & tests |
+| **VC++ Runtime** | [Latest x64 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170) | Not needed | Windows native runtime dependency |
 
-### Frontend
+**Reopen your terminal** (and restart open IDEs) after installing, then verify:
 
-- **Framework**: Vue 3 + TypeScript
-- **UI component library**: Ant Design Vue 4.x
-- **Desktop**: Electron
-- **Build tool**: Vite Plus (Vite)
-- **Routing**: Vue Router 4
-- **State management**: Pinia 3.x
+```powershell
+git --version; uv --version; vp --version; vp env doctor
+```
 
-## Environment Requirements
+::: info Root `.env` is no longer read
+Source launches default to development mode; packaged builds pass `AUTO_MAS_ENV=production`.
+:::
 
-### Required Software
-
-1. **uv**
-   - Follow the [official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/). On Windows, run `winget install --id=astral-sh.uv -e`, then reopen your terminal.
-   - The root `.python-version` file selects the Python version (currently 3.12.13). uv downloads it if it is missing, so a separate Python installation is not required.
-2. **Node.js 22.18+**
-   - Download: https://nodejs.org/
-   - Node.js 24 LTS is recommended, matching the current frontend checks.
-3. **Yarn** (recommended)
-   - The project uses Yarn 4. Enable it through Corepack: `corepack enable`
-   - After entering `frontend`, you can directly use the Yarn version declared by the repository.
-4. **Git**
-   - Download: https://git-scm.com/downloads
-5. **VC runtime**
-   - Download: [Latest supported Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)
-
-## Quick Start
-
-Commands below are provided for both PowerShell and Bash. Select the tab matching your terminal. Run commands from the repository root unless a step explicitly enters `frontend`.
-
-### 1. Clone the Project
+## 2. Clone and Install Dependencies
 
 ::: code-group
 
 ```powershell [PowerShell]
 git clone --branch dev https://github.com/AUTO-MAS-Project/AUTO-MAS.git
 cd AUTO-MAS
+
+# 1. Backend: create/reuse root .venv and install locked runtime + dev deps
+uv sync --locked
+
+# 2. Frontend: install locked dependencies via yarn.lock
+Set-Location frontend
+vp install --frozen-lockfile
+Set-Location ..
+
+# 3. Diagnose (checks dev ports 36164 / 5173 only; never touches prod 36163)
+uv run --no-sync python scripts/dev_doctor.py
 ```
 
 ```bash [Bash]
 git clone --branch dev https://github.com/AUTO-MAS-Project/AUTO-MAS.git
 cd AUTO-MAS
-```
 
-:::
-
-Before making changes, create a development branch from the latest upstream `dev` as described in the [development specifications](./development-specifications.md).
-
-::: tip Agent Development Prerequisite
-
-If an AI assistant participates in development, first confirm that the main repository contains and loads `.agents/skills/mas-skills/SKILL.md`. If project-owned Skills are missing, complete the main repository content first. Do not let the AI assistant start work directly.
-
-:::
-
-### 2. Backend Environment Setup
-
-**Sync the Python environment and dependencies**
-
-::: code-group
-
-```powershell [PowerShell]
-uv --version
+# 1. Backend: create/reuse root .venv and install locked runtime + dev deps
 uv sync --locked
-```
 
-```bash [Bash]
-uv --version
-uv sync --locked
-```
+# 2. Frontend: install locked dependencies via yarn.lock
+cd frontend && vp install --frozen-lockfile && cd ..
 
-:::
-
-uv selects Python from `.python-version`, creates or reuses `.venv` in the repository root, and installs dependencies from `uv.lock`. The development dependency group, including Ruff and pytest, is installed by default. `--locked` checks that the lockfile matches `pyproject.toml` without rewriting it.
-
-Use `pyproject.toml` and `uv.lock` for development. You do not need to create or activate a virtual environment manually or run `pip install -r requirements.txt`. Select `.venv\Scripts\python.exe` as your IDE's Python interpreter. Run `uv sync --locked` again after pulling code to sync dependencies.
-
-### 3. Frontend Environment Setup
-
-**Enter the frontend directory and install dependencies**
-
-::: code-group
-
-```powershell [PowerShell]
-cd frontend
-yarn install
-```
-
-```bash [Bash]
-cd frontend
-yarn install
+# 3. Diagnose (checks dev ports 36164 / 5173 only; never touches prod 36163)
+uv run --no-sync python scripts/dev_doctor.py
 ```
 
 :::
 
-If the Electron binary download is slow or fails, select the npmmirror source before installing:
+### Switching Mirrors (Temporary, Current Terminal Only)
+
+Override registries via environment variables instead of editing `frontend/.yarnrc.yml`, `pyproject.toml`, or lockfiles:
 
 ::: code-group
 
 ```powershell [PowerShell]
+# Backend PyPI (uv)
+$env:UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+
+# Frontend packages & Electron (vp uses Yarn 4 under the hood)
+$env:YARN_NPM_REGISTRY_SERVER = "https://registry.npmmirror.com"
 $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
-yarn install
+
+# Only needed when installing Playwright Chromium for E2E
+$env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright"
 ```
 
 ```bash [Bash]
-ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/" yarn install
+# Backend PyPI (uv)
+export UV_DEFAULT_INDEX="https://pypi.tuna.tsinghua.edu.cn/simple"
+
+# Frontend packages & Electron (vp uses Yarn 4 under the hood)
+export YARN_NPM_REGISTRY_SERVER="https://registry.npmmirror.com"
+export ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
+
+# Only needed when installing Playwright Chromium for E2E
+export PLAYWRIGHT_DOWNLOAD_HOST="https://npmmirror.com/mirrors/playwright"
 ```
 
 :::
 
-The PowerShell setting lasts for the current terminal session; the Bash setting affects only this command. Neither option requires `cross-env` to have been installed or changes global configuration.
+- Rerun `uv sync --locked` or `vp install --frozen-lockfile` after setting these. Close the terminal to revert to default sources (or remove them with `Remove-Item Env:<NAME>` in PowerShell).
+- `uv` reads `UV_DEFAULT_INDEX` (not `PIP_INDEX_URL`), and Yarn 4 reads `YARN_NPM_REGISTRY_SERVER` (not `npm_config_registry`).
+- For persistent use, add them to your shell profile (`$PROFILE` / `~/.bashrc` / `~/.zshrc`) or user environment variables.
+- **Runtime** downloads try **CNB first, then GitHub** automatically; if both time out, download manually and set `AUTO_MAS_RUNTIME_EXE` (see Section 5).
 
-### 4. Start the App
+## 3. Start from Source
+
+Development mode listens on `http://127.0.0.1:36164` (API docs at `/docs`), isolated from the packaged app (`36163`).
 
 ::: tip Administrator Privileges
-
-Run the terminal or IDE as administrator when debugging features that require elevated access, such as game or emulator control. The development backend does not elevate itself.
-
-If you use a JetBrains IDE or VS Code, start the IDE as administrator so terminals opened inside it also have administrator privileges.
-
+Run your terminal or IDE as administrator when debugging emulator or window-control features. The dev backend does not self-elevate.
 :::
 
-Both options below run backend code from your current local checkout. Choose one.
-
-#### 4.1 Start Backend and Frontend Separately
-
-1. **Start the backend service from the repository root**
-
-::: code-group
-
-```powershell [PowerShell]
-uv run --locked python main.py
-```
-
-```bash [Bash]
-uv run --locked python main.py
-```
-
-:::
-
-The backend defaults to development mode when launched from source and does not read `.env`. It listens on `http://127.0.0.1:36164` by default. Open `http://127.0.0.1:36164/docs` to inspect the API and keep the terminal running. The packaged application uses port `36163` by default.
-
-2. **Start the frontend service**
-
-Open a new terminal at the repository root:
-
-::: code-group
-
-```powershell [PowerShell]
-cd frontend
-yarn dev:frontend
-```
-
-```bash [Bash]
-cd frontend
-yarn dev:frontend
-```
-
-:::
-
-The frontend server starts at `http://localhost:5173`. The Electron window connects to the development backend running in the first terminal.
-
-`yarn dev:frontend` starts only the frontend. Synchronize Python dependencies and start the backend first.
-
-#### 4.2 Start Backend and Frontend Together
-
-Open a terminal at the repository root and run:
+### Option A: Fullstack Launch (Recommended)
 
 ```powershell
 cd frontend
-yarn dev:fullstack
+vp run dev
 ```
 
-On Windows, this option starts the frontend and uses Runtime to supervise the local development backend. Use the two-terminal method for backend breakpoints or on systems without Runtime.
+On Windows, this downloads and caches **AUTO-MAS Runtime**, starts Vite (`5173`), Electron, and the backend, and tears down the backend process tree on exit.
 
-## Debugging in the IDE
+### Option B: Split Launch (Backend Breakpoints)
 
-In VS Code, select the repository’s `.venv` Python interpreter and debug `main.py` with the repository root as the working directory. In a second terminal, run `yarn dev:frontend` from `frontend/`. Once the host is running, see [Local Plugin Development and Debugging](/en/developer/plugins/fundamentals/develop) for plugin entry points and reload.
+```powershell
+# Terminal 1 (repo root)
+uv run --no-sync python main.py
 
-To save the backend launch settings, add this configuration to `.vscode/launch.json`. Start VS Code as administrator if the features you are debugging require elevated access.
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Debug AUTO-MAS backend",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/main.py",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal"
-    }
-  ]
-}
+# Terminal 2 (frontend/)
+vp run dev:frontend
 ```
 
-## Project Structure
+Run `uv run --no-sync python scripts/dev_doctor.py --init-vscode` from the repo root to generate a minimal `.vscode/launch.json` without overwriting an existing file.
 
-See [Project Structure](/en/developer/core/project-structure) for the repository layout and module responsibilities.
+### Option C: Browser Preview / Non-Windows
 
-## FAQ
+```powershell
+# Terminal 1 (frontend/)
+vp run backend
 
-### Q: Do I still need to activate the Python virtual environment?
+# Terminal 2 (frontend/; add -- --port 5174 for a second parallel worktree)
+vp run web
+```
 
-**A**: No. Start the backend in the project environment with `uv run --locked python main.py`. Select `.venv\Scripts\python.exe` as your IDE's interpreter.
+> When working on the host repo with older local plugin repos under `plugins/`, temporarily set `$env:AUTO_MAS_PLUGIN_DEV_COMPLIANCE = '0'` in the current terminal to bypass `BASE-S03` blocking during local debugging.
 
-### Q: The uv command cannot be found
+## 4. After Pulling `dev`
 
-**A**: Reopen your terminal after installing uv, then run `uv --version`. If it is still unavailable, check that its installation directory is on PATH using the [official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
+Run these three commands after updating to prevent most startup failures:
 
-### Q: uv sync --locked says the lockfile needs updating
+```powershell
+uv sync --locked
+Set-Location frontend; vp install --frozen-lockfile; Set-Location ..
+uv run --no-sync python scripts/dev_doctor.py
+```
 
-**A**: First confirm that `pyproject.toml`, `uv.lock`, and `.python-version` come from the same checkout. If you intentionally changed dependency declarations, run `uv lock` from the repository root, then verify with `uv sync --locked`. Commit the dependency declarations and lockfile together. Do not delete `uv.lock` to bypass the error.
+## 5. Startup Troubleshooting
 
-### Q: yarn install fails
+Backend logs live in `debug/app.log` (start from the latest `应用运行环境: development` line); Runtime logs live in `%APPDATA%\frontend-dev\auto-mas-runtime\debug\runtime\`.
 
-**A**: Try:
+| Error / Symptom | Likely Cause | Fix |
+| --- | --- | --- |
+| `ENVIRONMENT_BROKEN` / `development path is missing` | No real `.venv` directory at repo root | Run `uv sync --locked` |
+| `ENVIRONMENT_BROKEN` / `development path is a reparse point` | `.venv` is a symlink or junction | Replace with a real directory via `uv sync --locked`, or use Option B |
+| Plugin/business init failed (`BASE-S03/CORE_VERSION_MISMATCH` in `app.log`) | `dev` bumped `auto_mas_core` `.devN` while local `plugins/` repos pin an older SDK | Update those plugin repos, or set `$env:AUTO_MAS_PLUGIN_DEV_COMPLIANCE = '0'` |
+| Missing `general_adapter` (or newly split plugin) | Local `config/scripts.yaml` references a newly extracted plugin missing from `plugins/` | Place the plugin repo under `plugins/`, or remove stale test config |
+| Clicking Retry reports activation timeout or forced termination | Leftover backend shutdown state from the prior failure | Close the window, run `uv run --no-sync python scripts/dev_doctor.py --kill-dev`, fix the first error, and relaunch |
+| Runtime download times out | Both CNB and GitHub Releases are unreachable | Download the version in `res/runtime-version.txt` manually and set `AUTO_MAS_RUNTIME_EXE` |
+| Port `5173` / `36164` already in use | Stale dev process or a second worktree | Run `scripts/dev_doctor.py --kill-dev`; use Option C with `-- --port 5174` for a second worktree |
+| `pytest-of-*` errors inside `debug/app.log` | Local pytest runs log into the same file | Jump to the latest `应用运行环境: development` session |
 
-1. Clear cache: `yarn cache clean`
-2. Delete `node_modules`, keeping the repository's `yarn.lock`
-3. Install again: `yarn install`
-4. If the Electron binary download is slow or fails, select the mirror as shown in [Frontend Environment Setup](#_3-frontend-environment-setup), then retry.
+## Common `vp` Commands (in `frontend/`)
 
-### Q: Backend startup fails due to insufficient permissions
+| Task | Command |
+| --- | --- |
+| Install / sync deps | `vp install --frozen-lockfile` |
+| Start fullstack / frontend only | `vp run dev` / `vp run dev:frontend` |
+| Typecheck & boundary check | `vp run typecheck` |
+| Lint + format check | `vp check` (or `vp lint` / `vp fmt`) |
+| Unit tests | `vp test` |
+| Build desktop app | `vp run build` |
 
-**A**: AUTO-MAS requires administrator privileges. Run as administrator:
+## Next Steps
 
-- Open PowerShell or Git Bash as administrator
-- Or start VS Code as administrator
-
-### Q: Electron window cannot open
-
-**A**: Check:
-
-1. Whether the frontend dev server is running normally at `http://localhost:5173`
-2. Confirm the backend is running at `http://127.0.0.1:36164/docs`. For a separate frontend, use `yarn dev:frontend`.
-3. Error output in the terminal
-
-## License
-
-This project is open source under the [AGPL-3.0 License](https://www.gnu.org/licenses/agpl-3.0.txt).
-
-When using, distributing, or modifying this software, comply with AGPL-3.0 and the supplementary terms in the project README.
-
----
-
-Thank you for contributing to AUTO-MAS.
+- Branches, commits, and PR rules: [Development Standards](/en/developer/getting-start/development-specifications.md)
+- Tests and one-command PR preflight: [Testing and Verification](/en/developer/getting-start/testing.md)
+- Repository rules and AI workflow: [Repository and Agent Rules](/en/developer/getting-start/agent-and-repository-rules.md)

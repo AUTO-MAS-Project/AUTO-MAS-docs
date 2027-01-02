@@ -2,7 +2,7 @@
 
 ## Build locally
 
-From the `frontend/` directory, run `yarn build` to build the renderer, compile the Electron main process, and run Electron Builder without publishing. The renderer output is in `frontend/dist/`; that directory is not the desktop installer.
+From the `frontend/` directory, run `vp run build` to build the renderer, compile the Electron main process, and run Electron Builder without publishing. The renderer output is in `frontend/dist/`; that directory is not the desktop installer.
 
 For an unsigned Windows test package, use the `CI 构建产物` workflow. Select `dev` and enable `alpha` for a package that includes Runtime and follows the `dev` backend. Download it from the workflow artifacts. The package's `build-source.json` identifies the frontend source and Runtime used for the build.
 

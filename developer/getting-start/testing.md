@@ -61,6 +61,21 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 
 提交涉及前端的 PR 前，建议先执行一次 `vp check` 和 `vp test`，提前发现格式、类型或逻辑问题。
 
+## 本地一键 PR 预检（`pr_check.py` / `ci_checks.py`）
+
+主仓 `.github/ci-checks.toml` 是 PR 检查项的单一真源。提 PR 前可在仓库根目录一键按当前改动路径运行对应门禁（失败会直接给出修复命令）：
+
+```powershell
+# 按 diff 跑完整门禁（纯文档/测试/CI 改动加 --skip-changelog）
+uv run --no-sync python scripts/pr_check.py
+
+# 仅跑秒级快速检查
+uv run --no-sync python scripts/ci_checks.py check --fast
+
+# 列出全部检查项
+uv run --no-sync python scripts/ci_checks.py list
+```
+
 ## Playwright（端到端测试）
 
 **Playwright** 负责端到端（E2E）测试，会自动启动开发前端和真实 AUTO-MAS 后端，验证从界面操作到后端响应的完整链路。
@@ -111,7 +126,7 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 - `run.mjs` 统一负责创建数据目录、准备测试种子并启动 Playwright，运行测试请直接使用上表中的 `vp run` 命令。
 - 用例所需配置尽量通过界面操作或公开 API 创建，仅在后端启动前必须存在的数据由启动器预置；多个场景共用的初始状态可抽成最小测试配置。
 - 编写断言时，从用户操作和最小可观察结果出发，等待界面状态、API 响应或 WebSocket 事件。验证持久化时，可通过比对隔离目录中的配置文件、离开页面再返回，或在需要时重启后端来确认。新增或修改用例后，先制造对应故障确认用例确实会失败，再还原代码重跑通过。
-- 一次性排查脚本留在本地即可；长期保留的用例与 PR 验证记录请遵循[测试提交与维护规范](/developer/getting-start/development-specifications.md#测试提交与维护规范)。如需协助挑选、运行或整理 E2E 结果，可参考 [mas-e2e](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-e2e/SKILL.md)。
+- 一次性排查脚本留在本地即可；长期保留的用例与 PR 验证记录请遵循[测试提交与维护规范](/developer/getting-start/development-specifications.md#测试提交与维护规范)。如需协助挑选、运行或整理 E2E 结果，可参考 [mas-verify-and-ci](https://github.com/AUTO-MAS-Project/AUTO-MAS/blob/dev/.agents/skills/mas-verify-and-ci/SKILL.md)。
 
 ## `@real`（本机真实环境测试）
 
