@@ -24,13 +24,13 @@ uv run --no-sync python -m pytest tests -q                               # full 
 - A full pytest run includes collection; there is no separate `--collect-only` merge gate.
 - [Test Submission and Maintenance](/en/developer/getting-start/development-specifications#test-submission-and-maintenance) is the authority for submission, maintenance, and PR evidence. The main repository's `tests/AGENTS.md` describes test locations and entry points.
 
-## Local one-command PR preflight (`pr_check.py` / `ci_checks.py`)
+## Local one-command PR preflight (`ci_checks.py`)
 
 `.github/ci-checks.toml` in the main repository is the single source of truth for PR checks. Run the matching checks locally from the repository root before opening a PR:
 
 ```powershell
 # Run checks matching the current diff (pass --skip-changelog for docs/tests/CI-only PRs)
-uv run --no-sync python scripts/pr_check.py
+uv run --no-sync python scripts/ci_checks.py check
 
 # Fast checks only
 uv run --no-sync python scripts/ci_checks.py check --fast

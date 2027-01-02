@@ -61,13 +61,13 @@ uv run --no-sync python scripts/prepare_test_plugins.py
 
 提交涉及前端的 PR 前，建议先执行一次 `vp check` 和 `vp test`，提前发现格式、类型或逻辑问题。
 
-## 本地一键 PR 预检（`pr_check.py` / `ci_checks.py`）
+## 本地一键 PR 预检（`ci_checks.py`）
 
 主仓 `.github/ci-checks.toml` 是 PR 检查项的单一真源。提 PR 前可在仓库根目录一键按当前改动路径运行对应门禁（失败会直接给出修复命令）：
 
 ```powershell
 # 按 diff 跑完整门禁（纯文档/测试/CI 改动加 --skip-changelog）
-uv run --no-sync python scripts/pr_check.py
+uv run --no-sync python scripts/ci_checks.py check
 
 # 仅跑秒级快速检查
 uv run --no-sync python scripts/ci_checks.py check --fast
